@@ -1,7 +1,6 @@
 "use client";
 
 import { Star, Sparkles } from "lucide-react";
-import { Card } from "@/components/ui/Card";
 import Image from "next/image";
 import type { Stylist } from "@/lib/types";
 
@@ -11,6 +10,10 @@ interface StylistSelectorProps {
   onSelectStylist: (stylist: Stylist | "any") => void;
 }
 
+const cardBase =
+  "w-full rounded-2xl border border-[#2e2b26] bg-[#141312] p-4 text-left transition-all hover:border-[#c5a880]/40 hover:-translate-y-0.5 sm:p-6";
+const selectedStyles = "border-[#c5a880] bg-[#c5a880]/10 shadow-lg shadow-[#c5a880]/10";
+
 export function StylistSelector({
   stylists,
   selectedStylist,
@@ -19,14 +22,13 @@ export function StylistSelector({
   const isAnySelected = selectedStylist === "any";
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4" role="group" aria-label="Choose a stylist">
       {/* Any Available Stylist option */}
-      <Card
-        hoverable
+      <button
+        type="button"
+        aria-pressed={isAnySelected}
         onClick={() => onSelectStylist("any")}
-        className={`cursor-pointer transition-all ${
-          isAnySelected ? "border-[#c5a880] bg-[#c5a880]/10 shadow-lg shadow-[#c5a880]/10" : ""
-        }`}
+        className={`${cardBase} min-h-[88px] ${isAnySelected ? selectedStyles : ""}`}
       >
         <div className="flex items-center gap-4">
           <div className="w-14 h-14 rounded-full bg-[#c5a880]/20 border border-[#c5a880]/40 flex items-center justify-center shrink-0">
@@ -34,30 +36,26 @@ export function StylistSelector({
           </div>
           <div>
             <h4 className="font-semibold text-white">Any Available Master Barber</h4>
-            <p className="text-xs text-stone-400 mt-0.5">
+            <p className="text-xs text-[#b7aa9c] mt-0.5">
               We&apos;ll automatically assign the first available skilled stylist for your selected time.
             </p>
           </div>
         </div>
-      </Card>
+      </button>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {stylists
           .filter((s) => s.active)
           .map((stylist) => {
-            const isSelected =
-              selectedStylist !== "any" && selectedStylist?.id === stylist.id;
+            const isSelected = selectedStylist !== "any" && selectedStylist?.id === stylist.id;
 
             return (
-              <Card
+              <button
                 key={stylist.id}
-                hoverable
+                type="button"
+                aria-pressed={isSelected}
                 onClick={() => onSelectStylist(stylist)}
-                className={`cursor-pointer transition-all ${
-                  isSelected
-                    ? "border-[#c5a880] bg-[#c5a880]/10 shadow-lg shadow-[#c5a880]/10"
-                    : ""
-                }`}
+                className={`${cardBase} min-h-[112px] ${isSelected ? selectedStyles : ""}`}
               >
                 <div className="flex gap-4 items-center">
                   <div className="relative w-16 h-16 rounded-full overflow-hidden shrink-0 border border-[#2e2b26]">
@@ -73,15 +71,15 @@ export function StylistSelector({
                     <div className="flex items-center justify-between">
                       <h4 className="font-semibold text-white truncate">{stylist.name}</h4>
                       <span className="flex items-center gap-1 text-xs text-[#c5a880]">
-                        <Star className="w-3.5 h-3.5 fill-[#c5a880]" />
-                        {stylist.rating}
+                        <Star className="w-3.5 h-3.5 fill-[#c5a880]" aria-hidden="true" />
+                        <span aria-label={`Rated ${stylist.rating} out of 5`}>{stylist.rating}</span>
                       </span>
                     </div>
                     <p className="text-xs text-[#c5a880] mt-0.5">{stylist.specialty}</p>
-                    <p className="text-[11px] text-stone-400 mt-1 line-clamp-1">{stylist.bio}</p>
+                    <p className="text-[11px] text-[#b7aa9c] mt-1 line-clamp-1">{stylist.bio}</p>
                   </div>
                 </div>
-              </Card>
+              </button>
             );
           })}
       </div>

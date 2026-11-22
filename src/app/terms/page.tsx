@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import PublicPageChrome from "@/components/layout/PublicPageChrome";
 
 export const metadata: Metadata = {
   title: "Terms of Use",
@@ -8,7 +9,7 @@ export const metadata: Metadata = {
 };
 
 export default function TermsPage() {
-  return <main className="mx-auto min-h-screen max-w-3xl px-4 py-12 pb-24 text-[#e0d8cd]">
+  return <PublicPageChrome><main className="mx-auto min-h-screen max-w-3xl px-4 py-12 pb-24 text-[#e0d8cd]">
     <h1 className="mb-3 font-display text-5xl text-white">Terms of Use</h1>
     <p className="mb-10 text-sm text-[#a8a29e]">Uptown Hair · Birtamode, Nepal · Updated 24 October 2026</p>
 
@@ -33,6 +34,6 @@ export default function TermsPage() {
     <h2 className="mb-2 mt-8 font-display text-2xl text-white">Questions or updates</h2>
     <p className="text-[#a8a29e]">For help with an account, booking, or these terms, call <a className="text-[#c5a880] underline" href="tel:+9779801234567">+977 980-1234567</a> or use our <Link className="text-[#c5a880] underline" href="/contact">contact page</Link>. We may revise these terms as the service changes; the date above identifies the latest posted version.</p>
     <p className="mt-10 text-sm text-[#a8a29e]">Read our <Link className="text-[#c5a880] underline" href="/privacy">Privacy Policy</Link> and <Link className="text-[#c5a880] underline" href="/data-declaration">Data Declaration</Link>.</p>
-  </main>;
+  </main></PublicPageChrome>;
 }
 

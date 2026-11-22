@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { serializeJsonLd } from "@/lib/json-ld";
 
 const labels: Record<string, string> = {
   about: "About", services: "Services", stylists: "Stylists", gallery: "Gallery", contact: "Contact",
@@ -17,7 +18,7 @@ export default function Breadcrumbs() {
   const crumbs = [{ name: "Home", path: "/" }, ...parts.map((part, index) => ({ name: labels[part] || part, path: `/${parts.slice(0, index + 1).join("/")}` }))];
   const schema = { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: crumbs.map((crumb, index) => ({ "@type": "ListItem", position: index + 1, name: crumb.name, item: crumb.path })) };
   return <>
-    <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }} />
+    <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(schema) }} />
     <nav aria-label="Breadcrumb" className="mx-auto max-w-7xl px-4 pt-24 text-xs text-[#a8a29e]">
       <ol className="flex flex-wrap items-center gap-2">{crumbs.map((crumb, index) => <li key={crumb.path} className="flex items-center gap-2">
         {index > 0 && <span aria-hidden="true">/</span>}

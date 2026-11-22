@@ -60,7 +60,7 @@ export default function ServicesPage() {
           <div className="relative z-10 max-w-4xl mx-auto text-center">
             <FadeIn>
               <span className="text-[#c5a880] text-xs font-semibold tracking-[0.25em] uppercase">What We Offer</span>
-              <h1 className="text-5xl sm:text-6xl font-bold text-white mt-4 mb-6" style={{ fontFamily: "'Cormorant Garamond', serif" }}>
+              <h1 className="text-5xl sm:text-6xl font-bold text-white mt-4 mb-6" style={{ fontFamily: "var(--font-display)" }}>
                 Services & Pricing
               </h1>
               <p className="text-[#b7aa9c] text-lg max-w-xl mx-auto">
@@ -93,7 +93,7 @@ export default function ServicesPage() {
                 <button
                   key={cat}
                   onClick={() => setActiveCategory(cat)}
-                  className={`px-4 py-2 rounded-full text-sm font-medium border transition-all duration-200 ${
+                  className={`flex min-h-11 items-center px-4 py-2 rounded-full text-sm font-medium border transition-all duration-200 ${
                     activeCategory === cat
                       ? "bg-[#c5a880] border-[#c5a880] text-[#141312]"
                       : "border-[#3d3932] text-[#b7aa9c] hover:border-[#c5a880] hover:text-[#dfc8a8]"
@@ -109,7 +109,7 @@ export default function ServicesPage() {
           {loading ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
               {[...Array(6)].map((_, i) => (
-                <div key={i} aria-hidden="true" className="glass-card rounded-2xl h-64 animate-pulse" />
+                <div key={i} aria-hidden="true" className="glass-card rounded-2xl h-[340px] animate-pulse" />
               ))}
             </div>
           ) : loadError ? (
@@ -142,7 +142,7 @@ export default function ServicesPage() {
                               <Clock className="w-3 h-3" /> {service.durationMinutes} min
                             </div>
                           </div>
-                          <Link href={`/book?service=${service.id}`} className="flex items-center gap-2 bg-[#c5a880] hover:bg-[#d4b898] text-[#141312] px-4 py-2 rounded-lg text-sm font-semibold transition-colors">
+                          <Link href={`/book?service=${service.id}`} className="flex min-h-11 items-center gap-2 rounded-lg bg-[#c5a880] px-4 py-2 text-sm font-semibold text-[#141312] transition-colors hover:bg-[#d4b898]">
                             Book <Scissors className="w-3.5 h-3.5" />
                           </Link>
                         </div>
@@ -158,10 +158,15 @@ export default function ServicesPage() {
             <div className="text-center py-24">
               <p className="text-[#f3efe6] text-lg">No services found{search ? ` for “${search}”` : ` in ${activeCategory}`}.</p>
               <p className="mt-2 text-sm text-[#b7aa9c]">Try another search or show all categories.</p>
-              <button onClick={() => { setSearch(""); setActiveCategory("All"); }} className="mt-4 text-[#c5a880] text-sm hover:underline">Clear filters</button>
+              <button type="button" onClick={() => { setSearch(""); setActiveCategory("All"); }} className="mt-4 inline-flex min-h-11 items-center text-sm text-[#c5a880] hover:underline">Clear filters</button>
             </div>
           )}
-          {!loading && !loadError && filtered.length > 0 && <p className="sr-only" role="status" aria-live="polite">Showing {filtered.length} {filtered.length === 1 ? "service" : "services"}.</p>}
+          {/* Kept in the DOM so result-count changes are announced, including zero. */}
+          {!loading && !loadError && (
+            <p className="sr-only" role="status" aria-live="polite">
+              Showing {filtered.length} {filtered.length === 1 ? "service" : "services"}.
+            </p>
+          )}
         </section>
       </main>
       <Footer />

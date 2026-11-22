@@ -35,6 +35,7 @@ export default function DiscoverPage() {
     answers,
     update,
     goTo,
+    reset,
     handlePhotoChange,
     handleGenerate,
     recommendations,
@@ -61,7 +62,7 @@ export default function DiscoverPage() {
             Discover Your Style
           </h1>
           <p className="mt-3 text-sm sm:text-base text-[#a09080] max-w-2xl mx-auto leading-relaxed">
-            Answer 5 quick steps and we&apos;ll suggest styles tailored to your hair, face, and lifestyle.
+            Answer 4 quick steps and we&apos;ll suggest styles tailored to your hair, face, and lifestyle.
           </p>
         </div>
 
@@ -186,7 +187,7 @@ export default function DiscoverPage() {
                   answers={answers}
                   barberBrief={barberBrief}
                   briefCopied={briefCopied}
-                  onRetake={() => goTo(1)}
+                  onRetake={reset}
                   onBack={() => goTo(4)}
                   onSelectBrief={setBarberBrief}
                   onCopyBrief={copyBrief}

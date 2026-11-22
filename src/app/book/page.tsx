@@ -1,7 +1,8 @@
 "use client";
 
 import { Suspense } from "react";
-import { CalendarClock, ChevronLeft, ChevronRight, MapPin, Scissors } from "lucide-react";
+import { useSearchParams } from "next/navigation";
+import { CalendarClock, ChevronLeft, ChevronRight, MapPin, Scissors, Sparkles } from "lucide-react";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
 import { FadeIn } from "@/components/motion/FadeIn";
@@ -16,8 +17,11 @@ import {
   BookingConfirmation,
 } from "@/components/booking";
 import { useBookingFlow } from "@/hooks/useBookingFlow";
+import { salonBrand } from "@/lib/branding";
 
 function BookingFlowInner() {
+  const searchParams = useSearchParams();
+  const suggestedStyle = searchParams.get("style")?.trim();
   const {
     step,
     setStep,
@@ -39,8 +43,11 @@ function BookingFlowInner() {
     submitting,
     confirmed,
     loadingInitial,
+    loadError,
+    retryLoad,
     minBookingDate,
     submitBooking,
+    services,
   } = useBookingFlow();
 
   if (confirmed) {
@@ -55,6 +62,22 @@ function BookingFlowInner() {
     );
   }
 
+  if (loadError || services.length === 0) {
+    return (
+      <div className="mx-auto flex min-h-[50vh] max-w-md flex-col items-center justify-center gap-4 px-4 text-center" role="alert">
+        <CalendarClock className="h-10 w-10 text-[#c5a880]" aria-hidden="true" />
+        <h1 className="text-2xl font-bold text-white">Booking is temporarily unavailable</h1>
+        <p className="text-sm text-[#b7aa9c]">
+          We couldn&apos;t load the salon&apos;s services right now. Please try again, or call the salon to book directly.
+        </p>
+        <div className="flex flex-wrap justify-center gap-3">
+          <Button variant="primary" onClick={retryLoad}>Try again</Button>
+          <a href={`tel:${salonBrand.phone}`} className="inline-flex min-h-11 items-center rounded-xl border border-[#2e2b26] px-5 py-2.5 text-sm font-medium text-[#e7e5e4] transition-colors hover:border-[#c5a880]">Call the salon</a>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="max-w-4xl mx-auto px-4 py-12">
       <div className="text-center mb-9">
@@ -63,7 +86,7 @@ function BookingFlowInner() {
         </span>
         <h1
           className="text-4xl sm:text-5xl md:text-6xl font-semibold text-white mb-3 leading-[.98]"
-          style={{ fontFamily: "'Cormorant Garamond', serif" }}
+          style={{ fontFamily: "var(--font-display)" }}
         >
           Let’s book your visit
         </h1>
@@ -71,11 +94,20 @@ function BookingFlowInner() {
           Pick your service, stylist, and a time that works for you. It takes about two minutes.
         </p>
         <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 mt-5 text-xs text-[#a99c8e]">
-          <span className="inline-flex items-center gap-2"><Scissors className="w-3.5 h-3.5 text-[#c5a880]" /> 15 salon services</span>
+          <span className="inline-flex items-center gap-2"><Scissors className="w-3.5 h-3.5 text-[#c5a880]" /> {services.length} salon services</span>
           <span className="inline-flex items-center gap-2"><CalendarClock className="w-3.5 h-3.5 text-[#c5a880]" /> Choose your time</span>
           <span className="inline-flex items-center gap-2"><MapPin className="w-3.5 h-3.5 text-[#c5a880]" /> Birtamode</span>
         </div>
       </div>
+
+      {suggestedStyle && (
+        <div className="mb-6 flex items-start gap-3 rounded-2xl border border-[#c5a880]/30 bg-[#c5a880]/10 p-4 text-sm text-[#e0d8cd]">
+          <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-[#c5a880]" aria-hidden="true" />
+          <p>
+            You discovered <strong className="text-[#dfc8a8]">{suggestedStyle}</strong>. Choose the closest service below — your stylist will refine the details with you in-chair.
+          </p>
+        </div>
+      )}
 
       <div aria-label="Booking progress" className="rounded-2xl border border-[#c5a880]/15 bg-[#141312]/60 px-2 py-4 sm:px-5 mb-9">
         <BookingStepIndicator currentStep={step} onStepClick={(s) => setStep(s)} />
@@ -109,7 +141,6 @@ function BookingFlowInner() {
             </div>
             <Button
               variant="ghost"
-              size="sm"
               leftIcon={<ChevronLeft className="w-4 h-4" />}
               onClick={() => setStep(1)}
             >
@@ -134,7 +165,6 @@ function BookingFlowInner() {
             </div>
             <Button
               variant="ghost"
-              size="sm"
               leftIcon={<ChevronLeft className="w-4 h-4" />}
               onClick={() => setStep(2)}
             >

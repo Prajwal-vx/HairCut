@@ -1,7 +1,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { MapPin, Phone, Clock } from "lucide-react";
-import { salonBrand } from "@/lib/branding";
+import { salonBrand, salonHoursSummary } from "@/lib/branding";
 import { CookieSettingsButton } from "@/components/layout/SiteUtilities";
 
 export default function Footer() {
@@ -57,7 +57,7 @@ export default function Footer() {
               <div className="flex gap-2">
                 <Clock className="w-4 h-4 text-[#c5a880] flex-shrink-0 mt-0.5" />
                 <div>
-                  <p>Daily: 9 AM – 8 PM</p>
+                  <p>{salonHoursSummary}</p>
                   <p className="text-[#c86d51] text-xs mt-1">Hours may vary on special occasions.</p>
                 </div>
               </div>

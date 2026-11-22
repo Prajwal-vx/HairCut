@@ -1,7 +1,8 @@
 import { withDatabaseRoute, readDatabase, writeDatabase } from "@/lib/db";
 import { NextResponse } from "next/server";
 import { comparePassword, getSafeUser, hashPassword, signToken, checkRateLimit, getRateLimitResetTime, validateOrigin } from "@/lib/auth";
-import { findUserByIdentifier } from "@/lib/security";
+import { findUserByIdentifier, normalizeLoginIdentifier } from "@/lib/security";
+import { getClientIp } from "@/lib/request";
 import { env } from "@/config/env";
 
 async function postHandler(req: Request) {
@@ -25,10 +26,12 @@ async function postHandler(req: Request) {
       );
     }
 
-    // Rate limiting based on IP and identifier
-    const ip = req.headers.get("x-forwarded-for") || req.headers.get("x-real-ip") || "unknown";
-    const rateLimitKey = `${ip}:${identifier.trim().toLowerCase()}`;
-    const accountRateLimitKey = `login-account:${identifier.trim().toLowerCase()}`;
+    // Rate limiting based on the real client hop and a canonical identifier so
+    // alternate spellings of the same phone number cannot sidestep the limit.
+    const ip = getClientIp(req);
+    const canonicalIdentifier = normalizeLoginIdentifier(identifier);
+    const rateLimitKey = `${ip}:${canonicalIdentifier}`;
+    const accountRateLimitKey = `login-account:${canonicalIdentifier}`;
 
     const withinIpLimit = checkRateLimit(rateLimitKey, 5, 15 * 60 * 1000);
     const withinAccountLimit = checkRateLimit(accountRateLimitKey, 5, 15 * 60 * 1000);

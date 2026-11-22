@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { validateOrigin } from "@/lib/auth";
 import { getRequestIdentity } from "@/lib/request-auth";
 import { BarberBrief, HairPassport } from "@/lib/types";
+import { createId } from "@/lib/ids";
 
 function isAllowedReferenceImage(value: unknown): value is string {
   if (typeof value !== "string" || value.length > 2048) return false;
@@ -64,7 +65,7 @@ async function getHandler(req: Request) {
     const now = new Date().toISOString();
 
     const newBrief: BarberBrief = {
-      id: "brief-" + Date.now(),
+      id: createId("brief"),
       userId: identity.user.id,
       ...generated,
       createdAt: now,
@@ -102,7 +103,7 @@ async function postHandler(req: Request) {
     return NextResponse.json({ error: "Reference images must use a supported HTTPS image URL." }, { status: 400 });
   }
   const brief: BarberBrief = {
-    id: "brief-" + Date.now(),
+    id: createId("brief"),
     userId: identity.user.id,
     appointmentId: body.appointmentId ? (body.appointmentId as string) : undefined,
     requestedStyle: (body.requestedStyle as string) || "",

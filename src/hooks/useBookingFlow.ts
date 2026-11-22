@@ -26,6 +26,8 @@ export function useBookingFlow() {
   const [confirmed, setConfirmed] = useState<ConfirmedAppointment | null>(null);
   const [activeCategory, setActiveCategory] = useState("All");
   const [loadingInitial, setLoadingInitial] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
 
   // Fetch initial services & stylists
   useEffect(() => {
@@ -33,7 +35,6 @@ export function useBookingFlow() {
 
     async function loadData() {
       try {
-        setLoadingInitial(true);
         const [servRes, stylRes] = await Promise.all([
           salonService.getServices(),
           salonService.getStylists(),
@@ -59,7 +60,8 @@ export function useBookingFlow() {
         }
       } catch {
         if (!ignore) {
-          toast.error("Failed to load salon options. Please refresh.");
+          setLoadError(true);
+          toast.error("We couldn't load salon options. Please try again.");
         }
       } finally {
         if (!ignore) setLoadingInitial(false);
@@ -71,15 +73,27 @@ export function useBookingFlow() {
     return () => {
       ignore = true;
     };
-  }, [searchParams, toast]);
+  }, [searchParams, toast, reloadKey]);
+
+  const retryLoad = useCallback(() => {
+    setLoadError(false);
+    setLoadingInitial(true);
+    setReloadKey((key) => key + 1);
+  }, []);
 
   const selectService = useCallback((service: Service) => {
     setSelectedService(service);
+    // A new service invalidates any previously chosen stylist/date/time.
+    setSelectedStylist(null);
+    setSelectedDate("");
+    setSelectedTime("");
     setStep(2);
   }, []);
 
   const selectStylist = useCallback((stylist: Stylist | "any") => {
     setSelectedStylist(stylist);
+    setSelectedDate("");
+    setSelectedTime("");
     setStep(3);
   }, []);
 
@@ -150,6 +164,8 @@ export function useBookingFlow() {
     submitting,
     confirmed,
     loadingInitial,
+    loadError,
+    retryLoad,
     minBookingDate,
     submitBooking,
   };

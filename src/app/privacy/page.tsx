@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import PublicPageChrome from "@/components/layout/PublicPageChrome";
 
 export const metadata: Metadata = {
   title: "Privacy Policy",
@@ -8,7 +9,7 @@ export const metadata: Metadata = {
 };
 
 export default function PrivacyPage() {
-  return <main className="mx-auto min-h-screen max-w-3xl px-4 py-12 pb-24 text-[#e0d8cd]">
+  return <PublicPageChrome><main className="mx-auto min-h-screen max-w-3xl px-4 py-12 pb-24 text-[#e0d8cd]">
     <h1 className="mb-3 font-display text-5xl text-white">Privacy Policy</h1>
     <p className="mb-10 text-sm text-[#a8a29e]">Uptown Hair · Birtamode, Nepal · Updated 24 October 2026</p>
 
@@ -32,6 +33,6 @@ export default function PrivacyPage() {
     <p className="text-[#a8a29e]">You can contact the salon to ask for access to, correction of, or deletion of account information. We will review requests and applicable record-keeping needs. Passwords are stored as hashes, not as the password text you enter. No internet-connected service can promise absolute security; please avoid putting highly sensitive information in profile notes or messages.</p>
 
     <p className="mt-10 text-sm text-[#a8a29e]">See also our <Link className="text-[#c5a880] underline" href="/data-declaration">Data Declaration</Link> and <Link className="text-[#c5a880] underline" href="/terms">Terms of Use</Link>.</p>
-  </main>;
+  </main></PublicPageChrome>;
 }
 

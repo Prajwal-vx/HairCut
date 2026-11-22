@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { validateOrigin } from "@/lib/auth";
 import { canManageSalon, getRequestIdentity } from "@/lib/request-auth";
 import { GalleryPhoto, GalleryCategory } from "@/lib/types";
+import { createId } from "@/lib/ids";
 
 const VALID_CATEGORIES = new Set<GalleryCategory>(["Haircut", "Color", "Salon Event", "Before-After"]);
 const VALID_ASPECT_RATIOS = new Set(["square", "portrait", "landscape", "wide"]);
@@ -27,7 +28,8 @@ async function getHandler(req: Request) {
   const category = searchParams.get("category");
   const homeOnly = searchParams.get("home") === "true";
 
-  let photos = db.galleryPhotos;
+  // Sorting must not mutate the shared database object on a read-only request.
+  let photos = [...db.galleryPhotos];
   if (homeOnly) {
     photos = photos.filter((p) => p.showOnHome === true);
   }
@@ -69,7 +71,7 @@ async function postHandler(req: Request) {
 
   const db = readDatabase();
   const newPhoto: GalleryPhoto = {
-    id: "gal-" + Date.now(),
+    id: createId("gal"),
     imageUrl,
     caption: caption.trim(),
     category: category as GalleryCategory,

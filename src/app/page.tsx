@@ -4,7 +4,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { motion } from "framer-motion";
 import HomeTestimonials from "@/app/home-testimonials";
-import { ArrowUpRight, CalendarDays, ChevronRight, Clock, Compass, MapPin, Play, Scissors, Sparkles } from "lucide-react";
+import { ArrowUpRight, CalendarDays, ChevronRight, Clock, Compass, Crown, MapPin, Play, Scissors, Sparkles } from "lucide-react";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
 import MobileBookBar from "@/components/layout/MobileBookBar";
@@ -72,7 +72,7 @@ export default function HomePage() {
               </span>
             </div>
 
-            <h1 className="text-[clamp(2.5rem,8vw,5.2rem)] sm:text-7xl lg:text-[5.2rem] font-semibold leading-[.95] sm:leading-[.86] tracking-[-.035em] mb-7" style={{ fontFamily: "'Cormorant Garamond', serif" }}>
+            <h1 className="text-[clamp(2.5rem,8vw,5.2rem)] sm:text-7xl lg:text-[5.2rem] font-semibold leading-[.95] sm:leading-[.86] tracking-[-.035em] mb-7" style={{ fontFamily: "var(--font-display)" }}>
               <span className="text-white block">Your Hair.</span>
               <span className="text-white block">Your Style.</span>
               <span className="italic text-gold-gradient block">Your Confidence.</span>
@@ -127,7 +127,7 @@ export default function HomePage() {
           <FadeIn className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-5 mb-8 sm:mb-10">
             <div>
             <span className="text-[#c5a880] text-xs font-semibold tracking-[0.25em] uppercase">Our Craft</span>
-            <h2 className="text-4xl sm:text-5xl font-semibold text-white mt-2" style={{ fontFamily: "'Cormorant Garamond', serif" }}>Beauty. Care. Expertise.</h2>
+            <h2 className="text-4xl sm:text-5xl font-semibold text-white mt-2" style={{ fontFamily: "var(--font-display)" }}>Beauty. Care. Expertise.</h2>
             <p className="text-[#a99c8e] text-sm mt-2 max-w-xl">A considered menu of services, tailored to your style.</p>
             </div>
             <Link href="/services" className="inline-flex min-h-[44px] items-center justify-center gap-2 text-[10px] font-semibold uppercase tracking-[.15em] text-[#dfc8a8] border border-[#806b4e] px-4 py-3 rounded-md hover:bg-[#c5a880] hover:text-[#141312] transition-colors">View all services <ArrowUpRight className="w-4 h-4" /></Link>
@@ -167,7 +167,7 @@ export default function HomePage() {
           <div className="mx-auto grid max-w-6xl items-center gap-8 lg:grid-cols-[1.15fr_.85fr] lg:gap-16">
             <FadeIn direction="right">
               <span className="text-xs font-semibold uppercase tracking-[.22em] text-[#c5a880]">A little extra for coming back</span>
-              <h2 className="mt-3 text-4xl font-semibold leading-tight text-white sm:text-5xl" style={{ fontFamily: "'Cormorant Garamond', serif" }}>Good hair days add up.</h2>
+              <h2 className="mt-3 text-4xl font-semibold leading-tight text-white sm:text-5xl" style={{ fontFamily: "var(--font-display)" }}>Good hair days add up.</h2>
               <p className="mt-4 max-w-xl text-sm leading-relaxed text-[#b7aa9c] sm:text-base">Your account keeps your appointments, loyalty points, and visit streak together. Sign in any time to see your own progress and upcoming visits.</p>
               <div className="mt-7 flex flex-wrap gap-3">
                 <Link href={user ? "/dashboard" : "/auth"} className="inline-flex min-h-11 items-center gap-2 rounded-md bg-[#c5a880] px-5 py-3 text-sm font-semibold text-[#141312] transition-colors hover:bg-[#dfc8a8]">{user ? "View your account" : "Sign in to your account"}<ArrowUpRight className="h-4 w-4" /></Link>
@@ -177,7 +177,7 @@ export default function HomePage() {
             <FadeIn direction="left" delay={0.1}>
               <div className="rounded-xl border border-[#3a3329] bg-[#171513] p-6 sm:p-8">
                 <div className="flex items-start justify-between gap-4">
-                  <div><p className="text-xs uppercase tracking-[.14em] text-[#a99c8e]">{user ? "Your Style Streak" : "Client account"}</p><p className="mt-2 text-3xl font-semibold text-white" style={{ fontFamily: "'Cormorant Garamond', serif" }}>{user ? `${user.styleStreak || 0} visits` : "All in one place"}</p></div>
+                  <div><p className="text-xs uppercase tracking-[.14em] text-[#a99c8e]">{user ? "Your Style Streak" : "Client account"}</p><p className="mt-2 text-3xl font-semibold text-white" style={{ fontFamily: "var(--font-display)" }}>{user ? `${user.styleStreak || 0} visits` : "All in one place"}</p></div>
                   <Scissors className="h-6 w-6 text-[#c5a880]" aria-hidden="true" />
                 </div>
                 <div className="my-5 h-px bg-[#332f29]" />
@@ -196,7 +196,7 @@ export default function HomePage() {
                 <span className="text-[#c5a880] text-xs font-semibold tracking-[0.25em] uppercase inline-flex items-center gap-2">
                   <Sparkles className="w-3.5 h-3.5" /> Interactive Salon Experience
                 </span>
-                <h2 className="text-3xl sm:text-5xl font-bold text-white mt-3 leading-tight" style={{ fontFamily: "'Cormorant Garamond', serif" }}>
+                <h2 className="text-3xl sm:text-5xl font-bold text-white mt-3 leading-tight" style={{ fontFamily: "var(--font-display)" }}>
                   Not Sure Which Style Suits You?
                 </h2>
                 <p className="text-[#b7aa9c] text-base mt-4 max-w-xl leading-relaxed">
@@ -247,12 +247,12 @@ export default function HomePage() {
                 Owner-Curated Lookbook
               </span>
               {isOwner && (
-                <Link href="/admin" className="text-xs bg-[#c5a880] text-[#141312] px-2 py-0.5 rounded-full font-bold">
-                  👑 Edit on Owner Studio
+                <Link href="/admin" className="inline-flex min-h-7 items-center gap-1.5 rounded-full bg-[#c5a880] px-2.5 py-0.5 text-xs font-bold text-[#141312] transition-colors hover:bg-[#dfc8a8]">
+                  <Crown className="h-3 w-3" aria-hidden="true" /> Edit on Owner Studio
                 </Link>
               )}
             </div>
-            <h2 className="text-3xl sm:text-4xl font-bold text-white" style={{ fontFamily: "'Cormorant Garamond', serif" }}>
+            <h2 className="text-3xl sm:text-4xl font-bold text-white" style={{ fontFamily: "var(--font-display)" }}>
               Fresh Transformations from the Chair
             </h2>
             <p className="text-[#a99c8e] text-sm mt-2 max-w-md mx-auto">
@@ -332,7 +332,7 @@ export default function HomePage() {
             </FadeIn>
             <FadeIn direction="left">
               <span className="text-[#c5a880] text-[10px] font-semibold tracking-[.24em] uppercase">A salon for your style</span>
-              <h2 className="text-4xl sm:text-5xl lg:text-6xl font-semibold text-white mt-3 leading-[.98]" style={{ fontFamily: "'Cormorant Garamond', serif" }}>Where passion<br />meets perfection.</h2>
+              <h2 className="text-4xl sm:text-5xl lg:text-6xl font-semibold text-white mt-3 leading-[.98]" style={{ fontFamily: "var(--font-display)" }}>Where passion<br />meets perfection.</h2>
               <p className="text-[#b7aa9c] text-sm leading-[1.85] mt-5 max-w-xl">At Uptown Hair, every visit starts with listening. Our team brings together thoughtful consultation, skilled hands, and a full menu of cuts, colour, grooming, and care.</p>
               <div className="grid grid-cols-2 gap-3 mt-6">
                 {["Personalised consultation", "Care for every texture", "A skilled salon team", "For everyone"].map((item) => (
@@ -341,7 +341,7 @@ export default function HomePage() {
               </div>
               <div className="mt-7 border-t border-[#2e2b26] pt-5 space-y-3 text-xs text-[#b7aa9c]">
                 <p className="flex items-start gap-2"><MapPin className="w-4 h-4 text-[#c5a880] shrink-0" /> Ratan Complex, Bhadrapur Bus Stand, Birtamode, Jhapa</p>
-                <p className="flex items-start gap-2"><Clock className="w-4 h-4 text-[#c5a880] shrink-0" /> Mon–Fri 9 AM–8 PM · Sat–Sun 8 AM–9 PM</p>
+                <p className="flex items-start gap-2"><Clock className="w-4 h-4 text-[#c5a880] shrink-0" /> Mon–Fri 8:30 AM–8 PM · Sat–Sun 8 AM–9 PM</p>
               </div>
               <div className="flex flex-wrap gap-3 mt-6">
                 <Link href="/about" className="inline-flex min-h-[44px] items-center justify-center gap-2 border border-[#806b4e] px-4 py-3 text-xs font-semibold tracking-wide text-[#dfc8a8] hover:bg-[#c5a880] hover:text-[#141312] transition-colors">More about us <ArrowUpRight className="w-4 h-4" /></Link>
@@ -357,7 +357,7 @@ export default function HomePage() {
             <div className="max-w-7xl mx-auto grid sm:grid-cols-[auto_1fr_auto] items-center gap-5 sm:gap-8 rounded-2xl border border-[#2e2b26] bg-gradient-to-r from-[#171411] to-[#100f0d] px-5 py-6 sm:px-8 sm:py-7">
               <span className="hidden sm:flex w-14 h-14 items-center justify-center rounded-full border border-[#806b4e] text-[#dfc8a8]"><CalendarDays className="w-6 h-6" /></span>
               <div>
-                <h2 className="text-3xl sm:text-4xl font-semibold text-white leading-none" style={{ fontFamily: "'Cormorant Garamond', serif" }}>Ready for a new you?</h2>
+                <h2 className="text-3xl sm:text-4xl font-semibold text-white leading-none" style={{ fontFamily: "var(--font-display)" }}>Ready for a new you?</h2>
                 <p className="text-[#a99c8e] text-xs sm:text-sm mt-2">Choose your service and let our team take it from there.</p>
               </div>
               <Link href="/book" className="inline-flex min-h-[48px] items-center justify-center gap-2 bg-[#c5a880] hover:bg-[#dfc8a8] text-[#141312] px-6 py-3.5 rounded-xl font-bold text-xs tracking-wide transition-colors w-full sm:w-auto">

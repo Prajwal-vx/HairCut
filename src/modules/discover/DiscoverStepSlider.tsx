@@ -52,13 +52,16 @@ export function DiscoverStepSlider({
       {/* Slider */}
       <div className="px-2">
         <div className="relative">
+          <label htmlFor="change-slider" className="sr-only">How much change you are ready for, from 0 to 100</label>
           <input
+            id="change-slider"
             type="range"
             min={0}
             max={100}
             step={1}
             value={changeSlider}
             onChange={(e) => onChange(Number(e.target.value))}
+            aria-valuetext={`${getSliderLabel(changeSlider)}, ${changeSlider} out of 100`}
             className="w-full h-2 rounded-full appearance-none cursor-pointer"
             style={{
               background: `linear-gradient(to right, #c5a880 0%, #c5a880 ${changeSlider}%, #2e2b26 ${changeSlider}%, #2e2b26 100%)`,
@@ -79,9 +82,9 @@ export function DiscoverStepSlider({
       {/* Visual cue */}
       <div className="grid grid-cols-3 gap-3 text-center">
         {[
-          { range: "0–33", label: "Safe Zone", color: "#22c55e", icon: "🛡️" },
-          { range: "34–66", label: "Balanced", color: "#c5a880", icon: "⚖️" },
-          { range: "67–100", label: "Bold Territory", color: "#c86d51", icon: "🔥" },
+          { range: "0–30", label: "Safe Zone", color: "#22c55e", icon: "🛡️" },
+          { range: "31–65", label: "Balanced", color: "#c5a880", icon: "⚖️" },
+          { range: "66–100", label: "Bold Territory", color: "#c86d51", icon: "🔥" },
         ].map((zone) => {
           const [lo, hi] = zone.range.split("–").map(Number);
           const active = changeSlider >= lo && changeSlider <= hi;
@@ -113,14 +116,14 @@ export function DiscoverStepSlider({
         <button
           type="button"
           onClick={onBack}
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-[#2e2b26] text-xs sm:text-sm text-[#a09080] hover:text-white transition-colors"
+          className="inline-flex min-h-11 items-center gap-2 px-4 py-2.5 rounded-xl border border-[#2e2b26] text-xs sm:text-sm text-[#b7aa9c] hover:text-white transition-colors"
         >
           <ArrowLeft className="w-4 h-4" /> Back
         </button>
         <button
           type="button"
           onClick={onGenerate}
-          className="inline-flex items-center gap-2 px-8 py-3 rounded-xl bg-gradient-to-r from-[#c5a880] to-[#e4c9a4] text-[#0d0c0b] font-bold text-sm hover:brightness-110 transition-all shadow-lg shadow-[#c5a880]/25"
+          className="inline-flex min-h-11 items-center gap-2 px-8 py-3 rounded-xl bg-gradient-to-r from-[#c5a880] to-[#e4c9a4] text-[#0d0c0b] font-bold text-sm hover:brightness-110 transition-all shadow-lg shadow-[#c5a880]/25"
         >
           <Sparkles className="w-4 h-4" /> Show My Best Options
         </button>

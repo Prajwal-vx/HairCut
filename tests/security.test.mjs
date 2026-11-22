@@ -7,7 +7,12 @@ import {
   removeLegacyDemoAccounts,
   matchesPhone,
   findUserByIdentifier,
+  normalizeLoginIdentifier,
+  safeEqual,
 } from "../src/lib/security.ts";
+import { createId, createReferralCode } from "../src/lib/ids.ts";
+import { serializeJsonLd } from "../src/lib/json-ld.ts";
+import { getClientIp } from "../src/lib/request.ts";
 
 test("legacy SHA-256 password hashes can be verified and reject incorrect passwords", () => {
   const password = "LegacyPassword123";
@@ -74,5 +79,53 @@ test("matchesPhone safely validates and normalizes phone numbers", () => {
   assert.equal(matchesPhone("+977 9800000000", "9800000000"), true);
   assert.equal(matchesPhone("9800000000", "+977-9800000000"), true);
   assert.equal(matchesPhone("+977 9800000000", "+977 9811111111"), false);
+});
+
+test("login identifiers normalize phone spellings into one rate-limit bucket", () => {
+  assert.equal(normalizeLoginIdentifier("+977 9800000000"), "phone:9800000000");
+  assert.equal(normalizeLoginIdentifier("980-000-0000"), "phone:9800000000");
+  assert.equal(normalizeLoginIdentifier("  Client@Example.com "), "client@example.com");
+  assert.equal(normalizeLoginIdentifier("   "), "");
+});
+
+test("secret comparison is constant-time and rejects missing values", () => {
+  assert.equal(safeEqual("correct-secret", "correct-secret"), true);
+  assert.equal(safeEqual("correct-secret", "wrong-secret"), false);
+  assert.equal(safeEqual(null, "correct-secret"), false);
+  assert.equal(safeEqual("a", undefined), false);
+});
+
+test("generated record IDs and referral codes are unique", () => {
+  const ids = new Set(Array.from({ length: 500 }, () => createId("apt")));
+  assert.equal(ids.size, 500);
+  for (const id of ids) assert.match(id, /^apt-[0-9a-f]{24}$/);
+
+  const codes = new Set(Array.from({ length: 500 }, () => createReferralCode("Aarav Sharma")));
+  assert.equal(codes.size, 500);
+  for (const code of codes) assert.match(code, /^[A-Z0-9]{12}$/);
+});
+
+test("JSON-LD serialization cannot break out of a script element", () => {
+  const serialized = serializeJsonLd({ path: "</script><script>alert(1)</script>\u2028&" });
+  assert.equal(serialized.includes("<"), false);
+  assert.equal(serialized.includes(">"), false);
+  assert.equal(serialized.includes("&"), false);
+  assert.equal(serialized.includes("\u2028"), false);
+  assert.equal(JSON.parse(serialized).path, "</script><script>alert(1)</script>\u2028&");
+});
+
+test("client IP comes from the first forwarded hop and rejects junk headers", () => {
+  const forwarded = new Request("https://salon.example/api", {
+    headers: { "x-forwarded-for": "203.0.113.7, 10.0.0.1", "x-real-ip": "198.51.100.2" },
+  });
+  assert.equal(getClientIp(forwarded), "203.0.113.7");
+
+  const spoofed = new Request("https://salon.example/api", {
+    headers: { "x-forwarded-for": "attacker, 203.0.113.7", "x-real-ip": "198.51.100.2" },
+  });
+  assert.equal(getClientIp(spoofed), "198.51.100.2");
+
+  const missing = new Request("https://salon.example/api");
+  assert.equal(getClientIp(missing), "unknown");
 });
 

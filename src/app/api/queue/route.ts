@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { validateOrigin } from "@/lib/auth";
 import { canManageSalon, getRequestIdentity } from "@/lib/request-auth";
 import { SalonDatabase, WalkInEntry, QueueStatus } from "@/lib/types";
+import { createId } from "@/lib/ids";
 
 const VALID_STATUSES: QueueStatus[] = ["waiting", "in-service", "completed", "skipped", "left"];
 
@@ -46,6 +47,12 @@ async function getHandler(req: Request) {
   return NextResponse.json({ queue: userEntry ? [userEntry] : [] });
 }
 
+function optionalText(value: unknown, maxLength: number): string | undefined {
+  if (value === undefined || value === null || value === "") return undefined;
+  if (typeof value !== "string" || value.length > maxLength) return undefined;
+  return value.trim() || undefined;
+}
+
 async function postHandler(req: Request) {
   if (!validateOrigin(req)) {
     return NextResponse.json({ error: "Invalid origin." }, { status: 403 });
@@ -54,12 +61,25 @@ async function postHandler(req: Request) {
   const identity = await getRequestIdentity(req);
   if (!identity) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
+  if (Number(req.headers.get("content-length") || 0) > 16_384) {
+    return NextResponse.json({ error: "Request is too large." }, { status: 413 });
+  }
+
   let body: Record<string, unknown>;
   try {
     body = await req.json();
   } catch {
     return NextResponse.json({ error: "Invalid JSON body." }, { status: 400 });
   }
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
+    return NextResponse.json({ error: "Invalid request body." }, { status: 400 });
+  }
+
+  const name = optionalText(body.name, 100);
+  const phone = optionalText(body.phone, 40);
+  const serviceId = optionalText(body.serviceId, 64);
+  const stylistId = optionalText(body.stylistId, 64);
+  const notes = optionalText(body.notes, 500);
 
   const db = readDatabase();
   if (!db.walkInQueue) db.walkInQueue = [];
@@ -72,17 +92,17 @@ async function postHandler(req: Request) {
 
   const now = new Date().toISOString();
   const queueEntry: WalkInEntry = {
-    id: "queue-" + Date.now(),
-    name: body.name as string || identity.user.fullName,
+    id: createId("queue"),
+    name: name || identity.user.fullName,
     userId: identity.user.id,
-    phone: body.phone as string || identity.user.phone,
-    serviceId: body.serviceId ? (body.serviceId as string) : undefined,
-    stylistId: body.stylistId ? (body.stylistId as string) : undefined,
+    phone: phone || identity.user.phone,
+    serviceId,
+    stylistId,
     position: 0, // Will be calculated
     status: "waiting",
     estimatedWaitMinutes: 0, // Will be calculated
     joinedAt: now,
-    notes: body.notes ? (body.notes as string) : undefined,
+    notes,
   };
 
   db.walkInQueue.push(queueEntry);
@@ -117,6 +137,12 @@ async function patchHandler(req: Request) {
 
   if (body.status !== undefined && !VALID_STATUSES.includes(body.status as QueueStatus)) {
     return NextResponse.json({ error: "Invalid queue status." }, { status: 400 });
+  }
+  if (body.stylistId !== undefined && (typeof body.stylistId !== "string" || body.stylistId.length > 64)) {
+    return NextResponse.json({ error: "Invalid stylist." }, { status: 400 });
+  }
+  if (body.notes !== undefined && (typeof body.notes !== "string" || body.notes.length > 500)) {
+    return NextResponse.json({ error: "Notes must be 500 characters or fewer." }, { status: 400 });
   }
 
   const idx = db.walkInQueue.findIndex((e: WalkInEntry) => e.id === body.id);

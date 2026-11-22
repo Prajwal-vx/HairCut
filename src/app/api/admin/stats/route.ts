@@ -4,10 +4,10 @@ import { canManageSalon, getRequestIdentity } from "@/lib/request-auth";
 
 async function getHandler(req: Request) {
   const identity = await getRequestIdentity(req);
-  const db = readDatabase();
   if (!canManageSalon(identity)) {
     return NextResponse.json({ error: "Staff or Owner access required." }, { status: 403 });
   }
+  const db = readDatabase();
 
   const completed = db.appointments.filter((a) => a.status === "completed");
   const upcoming = db.appointments.filter((a) => a.status === "upcoming");

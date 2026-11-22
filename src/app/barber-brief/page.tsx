@@ -21,15 +21,18 @@ import MobileBookBar from "@/components/layout/MobileBookBar";
 import { FadeIn } from "@/components/motion/FadeIn";
 import { PageLoader } from "@/components/ui/LoadingSpinner";
 import { useAuth } from "@/context/AuthContext";
+import { useToast } from "@/context/ToastContext";
 import type { BarberBrief } from "@/lib/types";
 
 export default function BarberBriefPage() {
   const { user, loading } = useAuth();
   const router = useRouter();
+  const toast = useToast();
   const [barberBrief, setBarberBrief] = useState<BarberBrief | null>(null);
   const [isEditing, setIsEditing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [loadingData, setLoadingData] = useState(true);
   const [copied, setCopied] = useState(false);
 
   const [formData, setFormData] = useState({
@@ -54,7 +57,10 @@ export default function BarberBriefPage() {
     if (!user) return;
 
     fetch("/api/barber-brief", { credentials: "include" })
-      .then((res) => res.json())
+      .then((res) => {
+        if (!res.ok) throw new Error("Failed to load Barber Brief");
+        return res.json();
+      })
       .then((data) => {
         if (data.barberBrief) {
           setBarberBrief(data.barberBrief);
@@ -73,7 +79,8 @@ export default function BarberBriefPage() {
           setError(data.error);
         }
       })
-      .catch(() => setError("Failed to load Barber Brief"));
+      .catch(() => setError("We couldn't load your Barber Brief. Please try again."))
+      .finally(() => setLoadingData(false));
   }, [user]);
 
   const handleSave = async () => {
@@ -82,10 +89,9 @@ export default function BarberBriefPage() {
     setError(null);
 
     try {
-      const url = barberBrief ? "/api/barber-brief" : "/api/barber-brief";
       const method = barberBrief ? "PATCH" : "POST";
 
-      const response = await fetch(url, {
+      const response = await fetch("/api/barber-brief", {
         method,
         headers: { "Content-Type": "application/json" },
         credentials: "include",
@@ -100,6 +106,7 @@ export default function BarberBriefPage() {
 
       setBarberBrief(data.barberBrief);
       setIsEditing(false);
+      toast.success("Your Barber Brief has been saved.", "Saved");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to save");
     } finally {
@@ -107,7 +114,7 @@ export default function BarberBriefPage() {
     }
   };
 
-  const handleCopyToClipboard = () => {
+  const handleCopyToClipboard = async () => {
     if (!barberBrief) return;
 
     const text = `
@@ -138,9 +145,14 @@ ${barberBrief.maintenanceNote}
 ${barberBrief.additionalNotes ? `NOTES\n${barberBrief.additionalNotes}` : ""}
     `.trim();
 
-    navigator.clipboard?.writeText(text);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2500);
+    try {
+      if (!navigator.clipboard) throw new Error("Clipboard is not available");
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2500);
+    } catch {
+      toast.error("Your browser blocked clipboard access. Use Download instead.", "Could not copy");
+    }
   };
 
   const handleDownload = () => {
@@ -230,7 +242,7 @@ ${barberBrief.additionalNotes ? `NOTES\n${barberBrief.additionalNotes}` : ""}
     }
   };
 
-  if (loading || !user) {
+  if (loading || !user || loadingData) {
     return <PageLoader message="Loading your Barber Brief..." />;
   }
 
@@ -249,7 +261,7 @@ ${barberBrief.additionalNotes ? `NOTES\n${barberBrief.additionalNotes}` : ""}
                   Show Your Barber
                 </span>
               </div>
-              <h1 className="text-4xl font-bold text-white mb-2" style={{ fontFamily: "'Cormorant Garamond', serif" }}>
+              <h1 className="text-4xl font-bold text-white mb-2" style={{ fontFamily: "var(--font-display)" }}>
                 Barber Brief
               </h1>
               <p className="text-[#78716c] text-sm">
@@ -406,7 +418,7 @@ ${barberBrief.additionalNotes ? `NOTES\n${barberBrief.additionalNotes}` : ""}
                       <Scissors className="w-4 h-4 text-[#c5a880]" />
                       <span className="text-[#c5a880] text-xs font-semibold">BARBER BRIEF</span>
                     </div>
-                    <h2 className="text-3xl font-bold text-white mb-2" style={{ fontFamily: "'Cormorant Garamond', serif" }}>
+                    <h2 className="text-3xl font-bold text-white mb-2" style={{ fontFamily: "var(--font-display)" }}>
                       {barberBrief.requestedStyle}
                     </h2>
                     <p className="text-[#78716c] text-sm">Show this to your stylist for the perfect cut</p>

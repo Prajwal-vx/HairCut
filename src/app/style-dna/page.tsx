@@ -18,16 +18,21 @@ import MobileBookBar from "@/components/layout/MobileBookBar";
 import { FadeIn } from "@/components/motion/FadeIn";
 import { PageLoader } from "@/components/ui/LoadingSpinner";
 import { useAuth } from "@/context/AuthContext";
+import { useToast } from "@/context/ToastContext";
+import { Modal } from "@/components/ui/Modal";
 import type { StyleDNA } from "@/lib/types";
 
 export default function StyleDNAPage() {
   const { user, loading } = useAuth();
+  const toast = useToast();
   const router = useRouter();
   const [styleDNA, setStyleDNA] = useState<StyleDNA | null>(null);
   const [isEditing, setIsEditing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [isComputing, setIsComputing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [loadingData, setLoadingData] = useState(true);
+  const [resetOpen, setResetOpen] = useState(false);
 
   const [formData, setFormData] = useState({
     minimalist: 50,
@@ -49,7 +54,10 @@ export default function StyleDNAPage() {
     if (!user) return;
 
     fetch("/api/style-dna", { credentials: "include" })
-      .then((res) => res.json())
+      .then((res) => {
+        if (!res.ok) throw new Error("Failed to load Style DNA");
+        return res.json();
+      })
       .then((data) => {
         if (data.styleDNA) {
           setStyleDNA(data.styleDNA);
@@ -64,7 +72,8 @@ export default function StyleDNAPage() {
           });
         }
       })
-      .catch(() => setError("Failed to load Style DNA"));
+      .catch(() => setError("We couldn't load your Style DNA. Please try again."))
+      .finally(() => setLoadingData(false));
   }, [user]);
 
   const handleSave = async () => {
@@ -73,10 +82,9 @@ export default function StyleDNAPage() {
     setError(null);
 
     try {
-      const url = styleDNA ? "/api/style-dna" : "/api/style-dna";
       const method = styleDNA ? "PATCH" : "POST";
 
-      const response = await fetch(url, {
+      const response = await fetch("/api/style-dna", {
         method,
         headers: { "Content-Type": "application/json" },
         credentials: "include",
@@ -91,6 +99,7 @@ export default function StyleDNAPage() {
 
       setStyleDNA(data.styleDNA);
       setIsEditing(false);
+      toast.success("Your Style DNA has been saved.", "Saved");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to save");
     } finally {
@@ -114,8 +123,8 @@ export default function StyleDNAPage() {
       const response = await fetch("/api/style-dna", { credentials: "include" });
       const data = await response.json();
 
-      if (!response.ok) {
-        throw new Error(data.error || "Failed to recompute Style DNA");
+      if (!response.ok || !data.styleDNA) {
+        throw new Error(data?.error || "We couldn't recompute your Style DNA. Please try again.");
       }
 
       setStyleDNA(data.styleDNA);
@@ -128,6 +137,7 @@ export default function StyleDNAPage() {
         shortStyles: data.styleDNA.shortStyles,
         naturalFinish: data.styleDNA.naturalFinish,
       });
+      toast.success("Your Style DNA has been updated from your visit history.", "Recomputed");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to recompute");
     } finally {
@@ -141,12 +151,14 @@ export default function StyleDNAPage() {
     setError(null);
 
     try {
-      await fetch("/api/style-dna", {
+      const response = await fetch("/api/style-dna", {
         method: "DELETE",
         credentials: "include",
       });
+      if (!response.ok) throw new Error("Failed to reset your Style DNA");
 
       setStyleDNA(null);
+      setResetOpen(false);
       setFormData({
         minimalist: 50,
         lowMaintenance: 50,
@@ -156,6 +168,7 @@ export default function StyleDNAPage() {
         shortStyles: 50,
         naturalFinish: 50,
       });
+      toast.success("Your Style DNA profile was reset.", "Reset complete");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to reset");
     } finally {
@@ -163,7 +176,7 @@ export default function StyleDNAPage() {
     }
   };
 
-  if (loading || !user) {
+  if (loading || !user || loadingData) {
     return <PageLoader message="Loading your Style DNA..." />;
   }
 
@@ -193,7 +206,7 @@ export default function StyleDNAPage() {
                     Your Style Profile
                   </span>
                 </div>
-                <h1 className="text-4xl font-bold text-white" style={{ fontFamily: "'Cormorant Garamond', serif" }}>
+                <h1 className="text-4xl font-bold text-white" style={{ fontFamily: "var(--font-display)" }}>
                   Style DNA
                 </h1>
                 <p className="text-[#78716c] text-sm mt-2">
@@ -249,12 +262,15 @@ export default function StyleDNAPage() {
                           </div>
                           <span className="text-[#c5a880] font-bold">{formData[trait.key]}%</span>
                         </div>
+                        <label htmlFor={`dna-${trait.key}`} className="sr-only">{trait.label} preference</label>
                         <input
+                          id={`dna-${trait.key}`}
                           type="range"
                           min="0"
                           max="100"
                           value={formData[trait.key]}
                           onChange={(e) => setFormData({ ...formData, [trait.key]: Number(e.target.value) })}
+                          aria-valuetext={`${formData[trait.key]} percent`}
                           className="w-full h-2 bg-[#2e2b26] rounded-lg appearance-none cursor-pointer accent-[#c5a880]"
                         />
                         <p className="text-[#78716c] text-xs mt-1">{trait.description}</p>
@@ -327,7 +343,7 @@ export default function StyleDNAPage() {
                               className={`text-2xl font-bold ${
                                 isHigh ? "text-[#c5a880]" : isLow ? "text-[#78716c]" : "text-white"
                               }`}
-                              style={{ fontFamily: "'Cormorant Garamond', serif" }}
+                              style={{ fontFamily: "var(--font-display)" }}
                             >
                               {score}%
                             </span>
@@ -365,9 +381,10 @@ export default function StyleDNAPage() {
                       <Edit className="w-4 h-4" /> Adjust Preferences
                     </button>
                     <button
-                      onClick={handleReset}
+                      type="button"
+                      onClick={() => setResetOpen(true)}
                       disabled={isComputing}
-                      className="flex items-center gap-2 border border-[#2e2b26] text-[#e0d8cd] px-5 py-2.5 rounded-lg font-medium hover:border-[#c5a880] transition-colors disabled:opacity-50"
+                      className="flex min-h-11 items-center gap-2 border border-[#2e2b26] text-[#e0d8cd] px-5 py-2.5 rounded-lg font-medium hover:border-red-400 hover:text-red-300 transition-colors disabled:opacity-50"
                     >
                       <RefreshCw className="w-4 h-4" /> Reset Profile
                     </button>
@@ -405,6 +422,30 @@ export default function StyleDNAPage() {
         </section>
       </main>
       <Footer />
+      <Modal
+        isOpen={resetOpen}
+        onClose={() => setResetOpen(false)}
+        title="Reset your Style DNA?"
+        description="This removes your saved preferences. You can recompute them later from your visit history."
+      >
+        <div className="flex flex-col gap-3 sm:flex-row sm:justify-end">
+          <button
+            type="button"
+            onClick={() => setResetOpen(false)}
+            className="min-h-11 rounded-xl border border-[#2e2b26] px-5 py-2.5 text-sm font-medium text-[#e0d8cd] hover:border-[#c5a880]"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            onClick={handleReset}
+            disabled={isComputing}
+            className="min-h-11 rounded-xl bg-red-500/15 px-5 py-2.5 text-sm font-semibold text-red-300 hover:bg-red-500/25 disabled:opacity-50"
+          >
+            {isComputing ? "Resetting..." : "Reset profile"}
+          </button>
+        </div>
+      </Modal>
     </>
   );
 }

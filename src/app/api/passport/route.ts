@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { validateOrigin } from "@/lib/auth";
 import { getRequestIdentity } from "@/lib/request-auth";
 import { HairPassport } from "@/lib/types";
+import { createId } from "@/lib/ids";
 
 const VALID_HAIR_TEXTURES = new Set(["straight", "wavy", "curly", "coily"]);
 const VALID_HAIR_DENSITY = new Set(["thin", "medium", "thick"]);
@@ -92,7 +93,7 @@ async function postHandler(req: Request) {
 
   const now = new Date().toISOString();
   const passport: HairPassport = {
-    id: "pass-" + Date.now(),
+    id: createId("pass"),
     userId: identity.user.id,
     currentStyle: (body.currentStyle as string).trim(),
     sideLength: (body.sideLength as string).trim(),

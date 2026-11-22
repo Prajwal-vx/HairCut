@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import PublicPageChrome from "@/components/layout/PublicPageChrome";
 
 export const metadata: Metadata = {
   title: "Data Declaration",
@@ -18,18 +19,18 @@ const rows = [
 ];
 
 export default function DataDeclarationPage() {
-  return <main className="mx-auto min-h-screen max-w-5xl px-4 py-12 pb-24 text-[#e0d8cd]">
+  return <PublicPageChrome><main className="mx-auto min-h-screen max-w-5xl px-4 py-12 pb-24 text-[#e0d8cd]">
     <h1 className="mb-3 font-display text-5xl text-white">Data Declaration</h1>
     <p className="mb-10 max-w-3xl text-[#a8a29e]">This declaration describes what the current Uptown Hair app is designed to handle. Optional providers process data only when configured. Updated 24 October 2026.</p>
-    <div className="overflow-x-auto rounded-2xl border border-[#2e2b26]">
+    <div role="region" aria-label="Data declaration table" tabIndex={0} className="overflow-x-auto rounded-2xl border border-[#2e2b26] outline-none focus-visible:ring-2 focus-visible:ring-[#c5a880]">
       <table className="w-full min-w-[720px] border-collapse text-left text-sm">
-        <thead className="bg-[#1a1816] text-[#c5a880]"><tr><th className="p-4">Data category</th><th className="p-4">What is handled</th><th className="p-4">Purpose</th></tr></thead>
+        <thead className="bg-[#1a1816] text-[#c5a880]"><tr><th scope="col" className="p-4">Data category</th><th scope="col" className="p-4">What is handled</th><th scope="col" className="p-4">Purpose</th></tr></thead>
         <tbody>{rows.map(([category, data, purpose]) => <tr key={category} className="border-t border-[#2e2b26] align-top"><th scope="row" className="p-4 font-semibold text-white">{category}</th><td className="p-4 text-[#a8a29e]">{data}</td><td className="p-4 text-[#a8a29e]">{purpose}</td></tr>)}</tbody>
       </table>
     </div>
     <h2 className="mb-2 mt-10 font-display text-2xl text-white">Storage and retention</h2>
     <p className="max-w-3xl text-[#a8a29e]">Account, booking, and salon records—including uploaded profile photos—are stored in the app’s JSON data file on the server. The app currently has no automatic retention or deletion schedule. Customers can remove their profile photo from their account. Contact requests are sent to the configured email provider and are not stored in that data file. Uploaded style-discovery photos remain in browser memory for that feature and are not uploaded.</p>
     <p className="mt-8 text-sm text-[#a8a29e]">For questions or a request about your information, call <a className="text-[#c5a880] underline" href="tel:+9779801234567">+977 980-1234567</a> or use the <Link className="text-[#c5a880] underline" href="/contact">contact page</Link>. See the full <Link className="text-[#c5a880] underline" href="/privacy">Privacy Policy</Link>.</p>
-  </main>;
+  </main></PublicPageChrome>;
 }
 

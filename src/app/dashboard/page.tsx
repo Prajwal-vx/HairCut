@@ -31,6 +31,7 @@ function DashboardContent() {
   const [photoProcessing, setPhotoProcessing] = useState(false);
   const [photoChanged, setPhotoChanged] = useState(false);
   const [profileForm, setProfileForm] = useState({ fullName: "", phone: "", birthday: "", gender: "prefer-not-to-say", preferredChannel: "whatsapp", profilePhotoUrl: "" });
+  const [showAllNotifications, setShowAllNotifications] = useState(false);
   const toast = useToast();
 
   useEffect(() => {
@@ -209,7 +210,7 @@ function DashboardContent() {
               </div>
                 <div className="min-w-0">
                   <p className="text-[10px] font-semibold uppercase tracking-[.2em] text-[#d0b58a]">Your Uptown account</p>
-                  <h1 className="mt-1 truncate text-3xl font-medium leading-tight text-white sm:text-4xl" style={{ fontFamily: "'Cormorant Garamond', serif" }}>
+                  <h1 className="mt-1 truncate text-3xl font-medium leading-tight text-white sm:text-4xl" style={{ fontFamily: "var(--font-display)" }}>
                     Welcome, {user.fullName.split(" ")[0]}
                 </h1>
                   <p className="mt-1 flex items-center gap-1.5 text-xs text-[#b7aa9c]"><MapPin className="h-3.5 w-3.5 text-[#c5a880]" />Your visits, bookings, and style profile in one place</p>
@@ -254,7 +255,7 @@ function DashboardContent() {
               {streakInfo.isWindowActive && (
                 <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} className="flex flex-col gap-4 rounded-xl border border-[#c86d51]/35 bg-[#c86d51]/10 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
                   <div className="flex items-start gap-3"><span aria-hidden="true" className="text-2xl">💈</span><div><p className="text-sm font-semibold text-[#f0d0c0]">Your visit streak is active</p><p className="mt-1 text-xs leading-relaxed text-[#d69a85]">{daysSince} days since your last visit. Book within {streakInfo.daysRemainingInWindow} days to keep it going.</p></div></div>
-                  <Link href="/book" className="inline-flex min-h-10 shrink-0 items-center justify-center rounded-lg bg-[#c86d51] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#d47a5e]">Find a time</Link>
+                  <Link href="/book" className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-lg bg-[#c86d51] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#d47a5e]">Find a time</Link>
                 </motion.div>
               )}
 
@@ -262,7 +263,7 @@ function DashboardContent() {
               <FadeIn>
                 <div className="glass-card rounded-xl p-5 sm:p-6">
                   <div className="flex items-start justify-between gap-4">
-                    <div><p className="text-[10px] font-semibold uppercase tracking-[.18em] text-[#c5a880]">Client rewards</p><h2 className="mt-1 text-xl font-semibold text-white" style={{ fontFamily: "'Cormorant Garamond', serif" }}>Your next visit perk</h2></div>
+                    <div><p className="text-[10px] font-semibold uppercase tracking-[.18em] text-[#c5a880]">Client rewards</p><h2 className="mt-1 text-xl font-semibold text-white" style={{ fontFamily: "var(--font-display)" }}>Your next visit perk</h2></div>
                     <span className="rounded-lg border border-[#c5a880]/20 bg-[#c5a880]/10 p-2.5 text-[#dfc8a8]"><Gift className="h-5 w-5" /></span>
                   </div>
                   <div className="mt-5 flex items-end justify-between gap-3"><div><p className="text-xs text-[#a99c8e]">Progress</p><p className="mt-1 text-sm font-medium text-[#f3efe6]">{4 - streakInfo.visitsToNextPerk} of 4 visits</p></div><span className="text-sm font-semibold text-[#dfc8a8]">{streakInfo.nextPerkTitle}</span></div>
@@ -278,7 +279,7 @@ function DashboardContent() {
                 <div className="glass-card rounded-xl p-5 sm:p-6">
                   <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
                     <div><p className="text-[10px] font-semibold uppercase tracking-[.18em] text-[#c5a880]">Your schedule</p><h2 className="mt-1 text-xl font-semibold text-white">Appointments</h2></div>
-                    <div className="flex items-center justify-between gap-3 sm:justify-end"><span className="text-xs text-[#a99c8e]">{pendingAppointments.length} awaiting confirmation · {upcoming.length} confirmed</span><Link href="/book" className="inline-flex min-h-9 items-center gap-1 rounded-md border border-[#806b4e] px-3 py-2 text-xs font-semibold text-[#dfc8a8] transition-colors hover:border-[#c5a880]"><Scissors className="h-3.5 w-3.5" /> Book</Link></div>
+                    <div className="flex items-center justify-between gap-3 sm:justify-end"><span className="text-xs text-[#a99c8e]">{pendingAppointments.length} awaiting confirmation · {upcoming.length} confirmed</span><Link href="/book" className="inline-flex min-h-11 items-center gap-1 rounded-md border border-[#806b4e] px-3 py-2 text-xs font-semibold text-[#dfc8a8] transition-colors hover:border-[#c5a880]"><Scissors className="h-3.5 w-3.5" /> Book</Link></div>
                   </div>
                   {dataLoading ? (
                     <div role="status" className="space-y-3 py-2"><span className="sr-only">Loading appointments</span>{[0, 1].map((item) => <div key={item} className="h-[5.5rem] animate-pulse rounded-lg border border-[#2e2b26] bg-[#141312]" />)}</div>
@@ -289,7 +290,7 @@ function DashboardContent() {
                       <Calendar className="mx-auto mb-3 h-8 w-8 text-[#756b5e]" />
                       <p className="text-sm font-medium text-[#e0d8cd]">Nothing scheduled yet</p>
                       <p className="mx-auto mt-1 max-w-sm text-xs leading-relaxed text-[#a99c8e]">Choose a service and request a time. The salon will confirm your appointment in this account.</p>
-                      <Link href="/book" className="mt-4 inline-flex min-h-10 items-center gap-2 rounded-lg bg-[#c5a880] px-4 py-2 text-xs font-semibold text-[#141312] hover:bg-[#dfc8a8]">Browse available times <ArrowUpRight className="h-3.5 w-3.5" /></Link>
+                      <Link href="/book" className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-lg bg-[#c5a880] px-4 py-2 text-xs font-semibold text-[#141312] hover:bg-[#dfc8a8]">Browse available times <ArrowUpRight className="h-3.5 w-3.5" /></Link>
                     </div>
                   ) : (
                     <div className="space-y-3">
@@ -306,7 +307,7 @@ function DashboardContent() {
                               <span role="status" className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-[11px] font-semibold ${apt.status === "pending" ? "border-amber-700/50 bg-amber-950/40 text-amber-200" : "border-[#c5a880]/30 bg-[#c5a880]/10 text-[#dfc8a8]"}`}>
                                 <span className={`h-1.5 w-1.5 rounded-full ${apt.status === "pending" ? "bg-amber-300" : "bg-[#c5a880]"}`} />{apt.status === "pending" ? "Awaiting confirmation" : "Confirmed"}
                               </span>
-                              <button type="button" onClick={() => setCancelTarget(apt)} className="min-h-9 rounded-md px-2 text-xs text-[#a99c8e] underline-offset-2 transition-colors hover:text-red-300 hover:underline">Cancel</button>
+                              <button type="button" onClick={() => setCancelTarget(apt)} className="min-h-11 rounded-md px-2 text-xs text-[#b7aa9c] underline-offset-2 transition-colors hover:text-red-300 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#dfc8a8]">Cancel</button>
                             </div>
                           </div>
                           {apt.status === "pending" && <p className="ml-[3.25rem] mt-3 text-xs leading-relaxed text-amber-100/70">Your time is requested. We’ll update your account when the salon responds.</p>}
@@ -396,32 +397,44 @@ function DashboardContent() {
                     {unreadNotifications > 0 && <span className="rounded-full border border-[#c5a880]/30 bg-[#c5a880]/10 px-2.5 py-1 text-[10px] font-semibold text-[#dfc8a8]">{unreadNotifications} new</span>}
                   </div>
                   {notifications.length === 0 ? (
-                    <p className="text-[#78716c] text-xs py-4 text-center">No notifications yet.</p>
+                    <p className="text-[#b7aa9c] text-xs py-4 text-center">No notifications yet.</p>
                   ) : (
-                    <div className="space-y-3 max-h-72 overflow-y-auto pr-1">
-                      {notifications.slice(0, 6).map((n) => (
-                        <div key={n.id} className={`rounded-lg border p-3 ${n.status !== "read" ? "border-[#806b4e]/60 bg-[#c5a880]/[.04]" : "border-[#2e2b26] bg-[#141312]"}`}>
-                          {n.type === "35_day_reminder" && (
-                            <span className="text-[10px] bg-[#c86d51]/20 text-[#c86d51] px-2 py-0.5 rounded-full font-bold uppercase block w-fit mb-1">
-                              Time to Return 💈
-                            </span>
-                          )}
-                          {n.type === "booking_confirmed" && (
-                            <span className="text-[10px] bg-[#c5a880]/20 text-[#c5a880] px-2 py-0.5 rounded-full font-bold uppercase block w-fit mb-1">
-                              Confirmed ✓
-                            </span>
-                          )}
-                          {n.type === "booking_request_received" && (
-                            <span className="text-[10px] bg-amber-950/50 text-amber-300 px-2 py-0.5 rounded-full font-bold uppercase block w-fit mb-1">Awaiting salon confirmation</span>
-                          )}
-                          {n.type === "booking_declined" && (
-                            <span className="text-[10px] bg-red-950/50 text-red-300 px-2 py-0.5 rounded-full font-bold uppercase block w-fit mb-1">Request update</span>
-                          )}
-                          <p className="text-[#d0c8be] text-xs leading-relaxed">{n.message}</p>
-                          <p className="mt-1 inline-flex items-center gap-1 text-[10px] text-[#8f8579]"><Clock3 className="h-3 w-3" />{new Date(n.sentAt).toLocaleString()}</p>
-                        </div>
-                      ))}
-                    </div>
+                    <>
+                      <div className="space-y-3 max-h-72 overflow-y-auto pr-1" aria-label="Recent updates">
+                        {(showAllNotifications ? notifications : notifications.slice(0, 6)).map((n) => (
+                          <div key={n.id} className={`rounded-lg border p-3 ${n.status !== "read" ? "border-[#806b4e]/60 bg-[#c5a880]/[.04]" : "border-[#2e2b26] bg-[#141312]"}`}>
+                            {n.type === "35_day_reminder" && (
+                              <span className="text-[10px] bg-[#c86d51]/20 text-[#e39378] px-2 py-0.5 rounded-full font-bold uppercase block w-fit mb-1">
+                                Time to Return 💈
+                              </span>
+                            )}
+                            {n.type === "booking_confirmed" && (
+                              <span className="text-[10px] bg-[#c5a880]/20 text-[#dfc8a8] px-2 py-0.5 rounded-full font-bold uppercase block w-fit mb-1">
+                                Confirmed ✓
+                              </span>
+                            )}
+                            {n.type === "booking_request_received" && (
+                              <span className="text-[10px] bg-amber-950/50 text-amber-300 px-2 py-0.5 rounded-full font-bold uppercase block w-fit mb-1">Awaiting salon confirmation</span>
+                            )}
+                            {n.type === "booking_declined" && (
+                              <span className="text-[10px] bg-red-950/50 text-red-300 px-2 py-0.5 rounded-full font-bold uppercase block w-fit mb-1">Request update</span>
+                            )}
+                            <p className="text-[#d0c8be] text-xs leading-relaxed">{n.message}</p>
+                            <p className="mt-1 inline-flex items-center gap-1 text-[10px] text-[#a99c8e]"><Clock3 className="h-3 w-3" />{new Date(n.sentAt).toLocaleString()}</p>
+                          </div>
+                        ))}
+                      </div>
+                      {notifications.length > 6 && (
+                        <button
+                          type="button"
+                          onClick={() => setShowAllNotifications((value) => !value)}
+                          aria-expanded={showAllNotifications}
+                          className="mt-3 inline-flex min-h-11 items-center text-xs font-semibold text-[#dfc8a8] underline-offset-2 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#dfc8a8]"
+                        >
+                          {showAllNotifications ? "Show recent only" : `Show all ${notifications.length} updates`}
+                        </button>
+                      )}
+                    </>
                   )}
                 </div>
               </FadeIn>

@@ -1,10 +1,11 @@
 import { NextResponse } from "next/server";
 import { env } from "@/config/env";
 import { checkRateLimit, getRateLimitResetTime, validateOrigin } from "@/lib/auth";
+import { getClientIp } from "@/lib/request";
 
 export async function POST(req: Request) {
   if (!validateOrigin(req)) return NextResponse.json({ error: "Invalid origin." }, { status: 403 });
-  const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || req.headers.get("x-real-ip") || "unknown";
+  const ip = getClientIp(req);
   const key = `contact:${ip}`;
   if (!checkRateLimit(key, 5, 15 * 60 * 1000)) {
     const reset = getRateLimitResetTime(key);

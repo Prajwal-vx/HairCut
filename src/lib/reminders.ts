@@ -1,5 +1,6 @@
 import { readDatabase, writeDatabase } from "./db";
 import { NotificationLog } from "./types";
+import { createId } from "./ids";
 
 export interface ReminderCheckResult {
   totalUsersChecked: number;
@@ -77,7 +78,7 @@ export function runAutomaticRemindersJob(): ReminderCheckResult {
       const message = `Hey ${user.fullName.split(" ")[0]}, it's been ${diffDays} days (approx. 5 weeks) since your last cut at Uptown Hair — time for a fresh look? Maintain your Style Streak (${user.styleStreak || 1} 🔥) and book your slot in 2 taps 💈`;
 
       const newNotif: NotificationLog = {
-        id: "notif-" + Date.now() + "-" + Math.random().toString(36).substring(2, 7),
+        id: createId("notif"),
         userId: user.id,
         type: "35_day_reminder",
         channel,

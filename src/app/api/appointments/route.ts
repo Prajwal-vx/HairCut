@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { validateOrigin } from "@/lib/auth";
 import { canManageSalon, getRequestIdentity } from "@/lib/request-auth";
 import { Appointment, LoyaltyTransaction } from "@/lib/types";
+import { createId } from "@/lib/ids";
 import { VALID_APPOINTMENT_STATUSES, VALID_TIME_SLOTS } from "@/constants/salon";
 
 const holdsTimeSlot = (status: string) => status === "pending" || status === "upcoming";
@@ -85,7 +86,7 @@ async function postHandler(req: Request) {
   }
 
   const newApt: Appointment = {
-    id: "apt-" + Date.now(),
+    id: createId("apt"),
     userId,
     stylistId: assignedStylistId,
     serviceId,
@@ -102,7 +103,7 @@ async function postHandler(req: Request) {
 
   // Tell the customer their request was received, and alert staff in their in-app inbox.
   db.notifications.unshift({
-    id: "notif-" + Date.now(),
+    id: createId("notif"),
     userId,
     type: "booking_request_received",
     channel: "app",
@@ -111,8 +112,8 @@ async function postHandler(req: Request) {
     sentAt: new Date().toISOString(),
   });
   const staffUsers = db.users.filter((item) => item.role === "ADMIN" || item.role === "OWNER" || item.isAdmin);
-  staffUsers.forEach((staff, index) => db.notifications.unshift({
-    id: `notif-${Date.now()}-${index + 1}`,
+  staffUsers.forEach((staff) => db.notifications.unshift({
+    id: createId("notif"),
     userId: staff.id,
     type: "booking_request",
     channel: "app",
@@ -192,7 +193,7 @@ async function patchHandler(req: Request) {
         ? `Your appointment request for ${service?.name || "your service"} on ${apt.visitDate} at ${apt.timeSlot} could not be accepted. Please choose another time or contact the salon.`
         : `Your confirmed appointment for ${service?.name || "your service"} on ${apt.visitDate} at ${apt.timeSlot} was cancelled by the salon. Please contact us if you need help.`;
     db.notifications.unshift({
-      id: `notif-${Date.now()}-${apt.id}`,
+      id: createId("notif"),
       userId: apt.userId,
       type: status === "upcoming" ? "booking_confirmed" : "booking_declined",
       channel: "app",
@@ -204,8 +205,8 @@ async function patchHandler(req: Request) {
 
   if (status === "cancelled" && !isStaffOrOwner) {
     const staffUsers = db.users.filter((item) => item.role === "ADMIN" || item.role === "OWNER" || item.isAdmin);
-    staffUsers.forEach((staff, index) => db.notifications.unshift({
-      id: `notif-${Date.now()}-${apt.id}-${index}`,
+    staffUsers.forEach((staff) => db.notifications.unshift({
+      id: createId("notif"),
       userId: staff.id,
       type: "booking_request_cancelled",
       channel: "app",
@@ -243,7 +244,7 @@ async function patchHandler(req: Request) {
 
       // Log loyalty transaction
       const lt: LoyaltyTransaction = {
-        id: "lt-" + Date.now(),
+        id: createId("lt"),
         userId: apt.userId,
         pointsEarned: totalPoints,
         pointsRedeemed: 0,

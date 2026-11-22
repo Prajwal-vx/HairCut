@@ -12,7 +12,7 @@
   --color-accent-strong: #dfc8a8;
   --content-width: 80rem;
   --page-gutter: clamp(1rem, 4vw, 2rem);
-  --font-display: Georgia, "Times New Roman", serif;
+  --font-display: var(--font-cormorant), Georgia, "Times New Roman", serif;
   --font-body: Arial, Helvetica, sans-serif;
   --charcoal: #141312;
   --charcoal-light: #1f1d1a;
@@ -265,7 +265,18 @@ html:not([data-theme="light"]) .text-\[\#78716c\],
 html:not([data-theme="light"]) .text-\[\#8c827a\],
 html:not([data-theme="light"]) .text-\[\#a09080\],
 html:not([data-theme="light"]) .text-\[\#a8a29e\],
-html:not([data-theme="light"]) .text-\[\#a99c8e\] { color: #b7aa9c !important; }
+html:not([data-theme="light"]) .text-\[\#a99c8e\],
+html:not([data-theme="light"]) .text-\[\#6e665e\],
+html:not([data-theme="light"]) .text-\[\#4a4540\] { color: #b7aa9c !important; }
+
+/* Gallery captions reveal on hover for mouse users, but stay visible on touch
+   screens where there is no hover state. */
+.gallery-caption { opacity: 0; transition: opacity .3s ease; }
+.group:hover .gallery-caption,
+.group:focus-visible .gallery-caption { opacity: 1; }
+@media (hover: none), (pointer: coarse) {
+  .gallery-caption { opacity: 1; }
+}
 html:not([data-theme="light"]) .placeholder-\[\#4a4540\]::placeholder { color: #a99c8e !important; opacity: 1; }
 html[data-theme="light"] .text-\[\#4a4540\] { color: #645b50 !important; }
 
@@ -298,6 +309,12 @@ html[data-theme="light"] .text-\[\#4a4540\] { color: #645b50 !important; }
 @media (max-width: 1279px) {
   body:has(.mobile-book-bar) main {
     padding-bottom: calc(6rem + env(safe-area-inset-bottom)) !important;
+  }
+  /* Floating chrome must clear the sticky booking bar rather than cover it. */
+  body:has(.mobile-book-bar) .floating-contact,
+  body:has(.mobile-book-bar) .cookie-banner,
+  body:has(.mobile-book-bar) .toast-viewport {
+    bottom: calc(5rem + env(safe-area-inset-bottom));
   }
 }
 

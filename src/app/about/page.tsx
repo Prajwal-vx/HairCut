@@ -31,8 +31,8 @@ export default function AboutPage() {
           <div className="relative z-10 max-w-5xl mx-auto">
             <FadeIn>
               <span className="text-[#c5a880] text-xs font-semibold tracking-[0.25em] uppercase">Our Story</span>
-              <h1 className="text-5xl sm:text-7xl font-bold text-white mt-4 mb-6 leading-tight" style={{ fontFamily: "'Cormorant Garamond', serif" }}>
-                Born in Birtamode,<br /><span className="text-gold-gradient">Built for Everyone</span>
+              <h1 className="text-[clamp(2.5rem,7vw,4.5rem)] font-bold text-white mt-4 mb-6 leading-tight" style={{ fontFamily: "var(--font-display)" }}>
+                Born in Birtamode,<br className="hidden md:block" /> <span className="text-gold-gradient">Built for Everyone</span>
               </h1>
               <p className="text-[#b0a090] text-xl max-w-2xl leading-relaxed">
                 Uptown Hair started with a simple belief: great hair knows no gender. We set up shop at Ratan Complex to serve every person who walks through our door with equal care, skill, and warmth.
@@ -45,7 +45,7 @@ export default function AboutPage() {
           <div className="max-w-5xl mx-auto px-4 grid grid-cols-2 lg:grid-cols-4 gap-8">
             {[{ value: 3, suffix: "+", label: "Years of Excellence" }, { value: 2000, suffix: "+", label: "Clients Transformed" }, { value: 4, suffix: "", label: "Expert Stylists" }, { value: 15, suffix: "+", label: "Premium Services" }].map((s) => (
               <div key={s.label} className="text-center">
-                <p className="text-[#c5a880] text-4xl font-bold" style={{ fontFamily: "'Cormorant Garamond', serif" }}>
+                <p className="text-[#c5a880] text-4xl font-bold" style={{ fontFamily: "var(--font-display)" }}>
                   <AnimatedCounter to={s.value} suffix={s.suffix} />
                 </p>
                 <p className="text-[#78716c] text-sm mt-2">{s.label}</p>
@@ -57,7 +57,7 @@ export default function AboutPage() {
         <section className="py-24 px-4 max-w-6xl mx-auto">
           <FadeIn className="text-center mb-16">
             <span className="text-[#c5a880] text-xs font-semibold tracking-[0.25em] uppercase">Our Values</span>
-            <h2 className="text-4xl font-bold text-white mt-3" style={{ fontFamily: "'Cormorant Garamond', serif" }}>What We Stand For</h2>
+            <h2 className="text-4xl font-bold text-white mt-3" style={{ fontFamily: "var(--font-display)" }}>What We Stand For</h2>
           </FadeIn>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
             {values.map((v, i) => (
@@ -76,7 +76,7 @@ export default function AboutPage() {
           <div className="max-w-3xl mx-auto">
             <FadeIn className="text-center mb-16">
               <span className="text-[#c5a880] text-xs font-semibold tracking-[0.25em] uppercase">Our Journey</span>
-              <h2 className="text-4xl font-bold text-white mt-3" style={{ fontFamily: "'Cormorant Garamond', serif" }}>From Dream to Reality</h2>
+              <h2 className="text-4xl font-bold text-white mt-3" style={{ fontFamily: "var(--font-display)" }}>From Dream to Reality</h2>
             </FadeIn>
             <div className="relative">
               <div className="absolute left-8 top-0 bottom-0 w-px bg-[#2e2b26]" />
@@ -99,7 +99,7 @@ export default function AboutPage() {
 
         <section className="py-20 px-4 text-center">
           <FadeIn>
-            <h2 className="text-4xl font-bold text-white mb-4" style={{ fontFamily: "'Cormorant Garamond', serif" }}>Come Be Part of Our Story</h2>
+            <h2 className="text-4xl font-bold text-white mb-4" style={{ fontFamily: "var(--font-display)" }}>Come Be Part of Our Story</h2>
             <p className="text-[#78716c] text-lg mb-8 max-w-lg mx-auto">Every visit writes a new chapter. Book your appointment today and experience the Uptown Hair difference.</p>
             <Link href="/book" className="inline-flex items-center gap-3 bg-[#c5a880] hover:bg-[#d4b898] text-[#141312] px-8 py-4 rounded-xl font-bold text-base transition-all shadow-xl shadow-[#c5a880]/30">
               <Scissors className="w-5 h-5" /> Book Your Visit

@@ -1,7 +1,21 @@
 import type { Metadata, Viewport } from "next";
+import { Cormorant_Garamond } from "next/font/google";
 import "./globals.css";
 import ClientProviders from "@/components/providers/ClientProviders";
 import { env } from "@/config/env";
+import { serializeJsonLd } from "@/lib/json-ld";
+
+// Headings across the app reference Cormorant Garamond. Load it once and expose
+// it through the shared --font-display token so typography is actually rendered
+// as designed instead of silently falling back to the system serif.
+const displayFont = Cormorant_Garamond({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  style: ["normal", "italic"],
+  display: "swap",
+  variable: "--font-cormorant",
+  fallback: ["Georgia", "Times New Roman", "serif"],
+});
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -34,13 +48,13 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en" className={displayFont.variable} suppressHydrationWarning>
       <head>
         <link rel="preconnect" href="https://images.unsplash.com" />
         <link rel="dns-prefetch" href="https://images.unsplash.com" />
       </head>
       <body className="antialiased font-body">
-        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd({
           "@context": "https://schema.org", "@type": "HairSalon", name: "Uptown Hair",
           url: env.siteUrl, image: new URL("/salon-logo.jpg", env.siteUrl).toString(), telephone: "+9779801234567",
           address: { "@type": "PostalAddress", streetAddress: "Ratan Complex, Bhadrapur Bus Stand", addressLocality: "Birtamode", addressRegion: "Koshi Province", addressCountry: "NP" },

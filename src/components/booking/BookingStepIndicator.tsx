@@ -29,7 +29,7 @@ export function BookingStepIndicator({ currentStep, onStepClick }: StepIndicator
               disabled={step > currentStep}
               aria-current={isActive ? "step" : undefined}
               aria-label={`${label}${isActive ? ", current step" : isCompleted ? ", completed, go back to this step" : ", upcoming"}`}
-              className={`flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium transition-all ${
+              className={`flex min-h-11 items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium transition-all ${
                 isActive
                   ? "bg-[#c5a880] text-[#141312] shadow-lg shadow-[#c5a880]/20 font-semibold"
                   : isCompleted

@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { validateOrigin } from "@/lib/auth";
 import { getRequestIdentity } from "@/lib/request-auth";
 import { HaircutFeedback, StyleDNA } from "@/lib/types";
+import { createId } from "@/lib/ids";
 
 const VALID_MAINTENANCE_DIFFICULTY = new Set(["easy", "moderate", "hard"]);
 
@@ -29,7 +30,7 @@ function upsertStyleDNA(
   if (existingIdx === -1) {
     // Create new StyleDNA
     const dna: StyleDNA = {
-      id: "dna-" + Date.now(),
+      id: createId("dna"),
       userId,
       minimalist: isMinimalist * 100,
       lowMaintenance: isLowMaintenance * 100,
@@ -147,7 +148,7 @@ async function postHandler(req: Request) {
 
   const now = new Date().toISOString();
   const feedback: HaircutFeedback = {
-    id: "fb-" + Date.now(),
+    id: createId("fb"),
     appointmentId,
     userId: identity.user.id,
     overallRating: overallRating as number,

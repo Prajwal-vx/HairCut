@@ -62,6 +62,8 @@ export function DiscoverStepPhoto({
           ref={fileInputRef}
           type="file"
           accept="image/*"
+          aria-label="Upload a photo from your device"
+          tabIndex={-1}
           className="hidden"
           onChange={onPhotoChange}
         />
@@ -93,7 +95,7 @@ export function DiscoverStepPhoto({
           <button
             type="button"
             onClick={onContinue}
-            className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#c5a880] text-[#0d0c0b] font-semibold text-sm hover:bg-[#d4b898] transition-colors shadow-lg shadow-[#c5a880]/20"
+            className="inline-flex min-h-11 items-center gap-2 px-6 py-3 rounded-xl bg-[#c5a880] text-[#0d0c0b] font-semibold text-sm hover:bg-[#d4b898] transition-colors shadow-lg shadow-[#c5a880]/20"
           >
             Continue <ArrowRight className="w-4 h-4" />
           </button>

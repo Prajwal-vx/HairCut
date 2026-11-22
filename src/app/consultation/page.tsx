@@ -34,6 +34,15 @@ export default function ConsultationPage() {
     setStep(5);
   };
 
+  const retakeDiagnostic = () => {
+    setFaceShape("oval");
+    setHairTexture("straight");
+    setHairGoal("clean");
+    setGenderPreference("unisex");
+    setResult(null);
+    setStep(1);
+  };
+
   return (
     <div className="min-h-screen bg-[#0d0c0b] text-[#e0d8cd] flex flex-col font-sans selection:bg-[#c5a880] selection:text-[#0d0c0b]">
       <Navbar />
@@ -133,7 +142,7 @@ export default function ConsultationPage() {
                   <button
                     type="button"
                     onClick={() => setStep(2)}
-                    className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#c5a880] text-[#0d0c0b] font-semibold text-sm hover:bg-[#d4b898] transition-colors shadow-lg shadow-[#c5a880]/20"
+                    className="inline-flex min-h-11 items-center gap-2 px-6 py-3 rounded-xl bg-[#c5a880] text-[#0d0c0b] font-semibold text-sm hover:bg-[#d4b898] transition-colors shadow-lg shadow-[#c5a880]/20"
                   >
                     Next: Face Shape <ArrowRight className="w-4 h-4" />
                   </button>
@@ -191,14 +200,14 @@ export default function ConsultationPage() {
                   <button
                     type="button"
                     onClick={() => setStep(1)}
-                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-[#2e2b26] text-xs sm:text-sm text-[#a09080] hover:text-white transition-colors"
+                    className="inline-flex min-h-11 items-center gap-2 px-4 py-2.5 rounded-xl border border-[#2e2b26] text-xs sm:text-sm text-[#b7aa9c] hover:text-white transition-colors"
                   >
                     <ArrowLeft className="w-4 h-4" /> Back
                   </button>
                   <button
                     type="button"
                     onClick={() => setStep(3)}
-                    className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#c5a880] text-[#0d0c0b] font-semibold text-sm hover:bg-[#d4b898] transition-colors shadow-lg shadow-[#c5a880]/20"
+                    className="inline-flex min-h-11 items-center gap-2 px-6 py-3 rounded-xl bg-[#c5a880] text-[#0d0c0b] font-semibold text-sm hover:bg-[#d4b898] transition-colors shadow-lg shadow-[#c5a880]/20"
                   >
                     Next: Hair Texture <ArrowRight className="w-4 h-4" />
                   </button>
@@ -255,14 +264,14 @@ export default function ConsultationPage() {
                   <button
                     type="button"
                     onClick={() => setStep(2)}
-                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-[#2e2b26] text-xs sm:text-sm text-[#a09080] hover:text-white transition-colors"
+                    className="inline-flex min-h-11 items-center gap-2 px-4 py-2.5 rounded-xl border border-[#2e2b26] text-xs sm:text-sm text-[#b7aa9c] hover:text-white transition-colors"
                   >
                     <ArrowLeft className="w-4 h-4" /> Back
                   </button>
                   <button
                     type="button"
                     onClick={() => setStep(4)}
-                    className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#c5a880] text-[#0d0c0b] font-semibold text-sm hover:bg-[#d4b898] transition-colors shadow-lg shadow-[#c5a880]/20"
+                    className="inline-flex min-h-11 items-center gap-2 px-6 py-3 rounded-xl bg-[#c5a880] text-[#0d0c0b] font-semibold text-sm hover:bg-[#d4b898] transition-colors shadow-lg shadow-[#c5a880]/20"
                   >
                     Next: Style Goal <ArrowRight className="w-4 h-4" />
                   </button>
@@ -320,14 +329,14 @@ export default function ConsultationPage() {
                   <button
                     type="button"
                     onClick={() => setStep(3)}
-                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-[#2e2b26] text-xs sm:text-sm text-[#a09080] hover:text-white transition-colors"
+                    className="inline-flex min-h-11 items-center gap-2 px-4 py-2.5 rounded-xl border border-[#2e2b26] text-xs sm:text-sm text-[#b7aa9c] hover:text-white transition-colors"
                   >
                     <ArrowLeft className="w-4 h-4" /> Back
                   </button>
                   <button
                     type="button"
                     onClick={calculateRecommendation}
-                    className="inline-flex items-center gap-2 px-8 py-3 rounded-xl bg-gradient-to-r from-[#c5a880] to-[#e4c9a4] text-[#0d0c0b] font-bold text-sm hover:brightness-110 transition-all shadow-lg shadow-[#c5a880]/25"
+                    className="inline-flex min-h-11 items-center gap-2 px-8 py-3 rounded-xl bg-gradient-to-r from-[#c5a880] to-[#e4c9a4] text-[#0d0c0b] font-bold text-sm hover:brightness-110 transition-all shadow-lg shadow-[#c5a880]/25"
                   >
                     <Sparkles className="w-4 h-4" /> Generate My Diagnostic Plan
                   </button>
@@ -359,8 +368,8 @@ export default function ConsultationPage() {
                   </div>
                   <button
                     type="button"
-                    onClick={() => setStep(1)}
-                    className="inline-flex items-center gap-2 text-xs sm:text-sm text-[#a09080] hover:text-[#c5a880] transition-colors self-start md:self-auto border border-[#2e2b26] px-3.5 py-2 rounded-lg"
+                    onClick={retakeDiagnostic}
+                    className="inline-flex min-h-11 items-center gap-2 text-xs sm:text-sm text-[#b7aa9c] hover:text-[#c5a880] transition-colors self-start md:self-auto border border-[#2e2b26] px-3.5 py-2 rounded-lg"
                   >
                     <RefreshCw className="w-3.5 h-3.5" /> Retake Diagnostic
                   </button>

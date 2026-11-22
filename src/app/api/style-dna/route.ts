@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { validateOrigin } from "@/lib/auth";
 import { getRequestIdentity } from "@/lib/request-auth";
 import { HairPassport, StyleDNA } from "@/lib/types";
+import { createId } from "@/lib/ids";
 
 function validateStyleDNAFields(body: Record<string, unknown>): string | null {
   const fields: (keyof StyleDNA)[] = [
@@ -94,7 +95,7 @@ async function getHandler(req: Request) {
     const now = new Date().toISOString();
 
     const newStyleDNA: StyleDNA = {
-      id: "dna-" + Date.now(),
+      id: createId("dna"),
       userId: identity.user.id,
       ...computed,
       computedAt: now,
@@ -138,7 +139,7 @@ async function postHandler(req: Request) {
 
   const now = new Date().toISOString();
   const styleDNA: StyleDNA = {
-    id: "dna-" + Date.now(),
+    id: createId("dna"),
     userId: identity.user.id,
     minimalist: body.minimalist as number,
     lowMaintenance: body.lowMaintenance as number,
