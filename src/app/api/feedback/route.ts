@@ -1,8 +1,9 @@
+import { withDatabaseRoute, readDatabase, writeDatabase } from "@/lib/db";
 import { NextResponse } from "next/server";
-import { readDatabase, writeDatabase } from "@/lib/db";
 import { validateOrigin } from "@/lib/auth";
 import { getRequestIdentity } from "@/lib/request-auth";
 import { HaircutFeedback, StyleDNA } from "@/lib/types";
+import { createId } from "@/lib/ids";
 
 const VALID_MAINTENANCE_DIFFICULTY = new Set(["easy", "moderate", "hard"]);
 
@@ -29,7 +30,7 @@ function upsertStyleDNA(
   if (existingIdx === -1) {
     // Create new StyleDNA
     const dna: StyleDNA = {
-      id: "dna-" + Date.now(),
+      id: createId("dna"),
       userId,
       minimalist: isMinimalist * 100,
       lowMaintenance: isLowMaintenance * 100,
@@ -60,7 +61,7 @@ function upsertStyleDNA(
   }
 }
 
-export async function POST(req: Request) {
+async function postHandler(req: Request) {
   if (!validateOrigin(req)) {
     return NextResponse.json({ error: "Invalid origin." }, { status: 403 });
   }
@@ -147,7 +148,7 @@ export async function POST(req: Request) {
 
   const now = new Date().toISOString();
   const feedback: HaircutFeedback = {
-    id: "fb-" + Date.now(),
+    id: createId("fb"),
     appointmentId,
     userId: identity.user.id,
     overallRating: overallRating as number,
@@ -173,7 +174,7 @@ export async function POST(req: Request) {
   return NextResponse.json({ success: true, feedback }, { status: 201 });
 }
 
-export async function GET(req: Request) {
+async function getHandler(req: Request) {
   const identity = await getRequestIdentity(req);
   if (!identity) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
@@ -190,3 +191,7 @@ export async function GET(req: Request) {
 
   return NextResponse.json({ feedback });
 }
+
+export const POST = withDatabaseRoute(postHandler);
+
+export const GET = withDatabaseRoute(getHandler);

@@ -1,11 +1,13 @@
+import { withDatabaseRoute, readDatabase, writeDatabase } from "@/lib/db";
 import { NextResponse } from "next/server";
-import { readDatabase, writeDatabase } from "@/lib/db";
 import { getSafeUser, hashPassword, signToken, checkRateLimit, getRateLimitResetTime, validateOrigin } from "@/lib/auth";
 import { isCompromisedPassword, matchesPhone } from "@/lib/security";
+import { getClientIp } from "@/lib/request";
+import { createId, createReferralCode } from "@/lib/ids";
 import { User, LoyaltyTransaction } from "@/lib/types";
 import { env } from "@/config/env";
 
-export async function POST(req: Request) {
+async function postHandler(req: Request) {
   try {
     const contentLength = Number(req.headers.get("content-length") || 0);
     if (contentLength > 8192) return NextResponse.json({ error: "Request is too large." }, { status: 413 });
@@ -63,8 +65,8 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Password safety check is temporarily unavailable. Please try again." }, { status: 503 });
     }
 
-    // Rate limiting based on IP
-    const ip = req.headers.get("x-forwarded-for") || req.headers.get("x-real-ip") || "unknown";
+    // Rate limiting based on the trusted first hop only.
+    const ip = getClientIp(req);
     if (!checkRateLimit(`register:${ip}`, 5, 15 * 60 * 1000)) {
       const resetTime = getRateLimitResetTime(`register:${ip}`);
       const retryAfter = resetTime ? Math.ceil((resetTime - Date.now()) / 1000) : 900;
@@ -110,14 +112,17 @@ export async function POST(req: Request) {
       );
     }
 
-    const newUserId = "user-" + Date.now();
-    const myReferralCode = fullName.split(" ")[0].toUpperCase() + Math.floor(100 + Math.random() * 900);
+    const newUserId = createId("user");
+    let myReferralCode = createReferralCode(fullName);
+    while (db.users.some((u) => u.referralCode?.toUpperCase() === myReferralCode.toUpperCase())) {
+      myReferralCode = createReferralCode(fullName);
+    }
 
     // Initial welcome loyalty points bonus: 50 points
     let startingPoints = 50;
     const transactions: LoyaltyTransaction[] = [
       {
-        id: "lt-" + Date.now(),
+        id: createId("lt"),
         userId: newUserId,
         pointsEarned: 50,
         pointsRedeemed: 0,
@@ -136,7 +141,7 @@ export async function POST(req: Request) {
         referrer.loyaltyPoints += 50;
         transactions.push(
           {
-            id: "lt-" + (Date.now() + 1),
+            id: createId("lt"),
             userId: newUserId,
             pointsEarned: 25,
             pointsRedeemed: 0,
@@ -144,7 +149,7 @@ export async function POST(req: Request) {
             createdAt: new Date().toISOString(),
           },
           {
-            id: "lt-" + (Date.now() + 2),
+            id: createId("lt"),
             userId: referrer.id,
             pointsEarned: 50,
             pointsRedeemed: 0,
@@ -203,3 +208,5 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Registration failed." }, { status: 400 });
   }
 }
+
+export const POST = withDatabaseRoute(postHandler);

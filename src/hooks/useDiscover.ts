@@ -46,6 +46,15 @@ export function useDiscover() {
     [step]
   );
 
+  const reset = useCallback(() => {
+    setAnswers(INITIAL_ANSWERS);
+    setRecommendations([]);
+    setBarberBrief(null);
+    setBriefCopied(false);
+    setDirection(-1);
+    setStep(1);
+  }, []);
+
   const handlePhotoChange = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {
       const file = e.target.files?.[0];
@@ -111,6 +120,7 @@ export function useDiscover() {
     answers,
     update,
     goTo,
+    reset,
     handlePhotoChange,
     handleGenerate,
     recommendations,

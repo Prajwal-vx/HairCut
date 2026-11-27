@@ -23,12 +23,12 @@ export function Button({
   ...props
 }: ButtonProps) {
   const baseStyles =
-    "inline-flex items-center justify-center font-medium transition-all duration-200 rounded-xl disabled:opacity-50 disabled:cursor-not-allowed select-none active:scale-[0.98]";
+    "inline-flex items-center justify-center font-medium transition-all duration-200 rounded-xl disabled:opacity-50 disabled:cursor-not-allowed select-none active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#dfc8a8] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0d0c0b]";
 
   const sizeStyles = {
-    sm: "px-3 py-1.5 text-xs gap-1.5",
-    md: "px-5 py-2.5 text-sm gap-2",
-    lg: "px-7 py-3 text-base gap-2.5 rounded-2xl",
+    sm: "px-3 py-1.5 text-xs gap-1.5 min-h-[36px]",
+    md: "px-5 py-2.5 text-sm gap-2 min-h-[44px]",
+    lg: "px-7 py-3 text-base gap-2.5 rounded-2xl min-h-[48px]",
   }[size];
 
   const variantStyles = {
@@ -47,6 +47,7 @@ export function Button({
   return (
     <button
       disabled={disabled || loading}
+      aria-busy={loading || undefined}
       className={`${baseStyles} ${sizeStyles} ${variantStyles} ${className}`}
       {...props}
     >

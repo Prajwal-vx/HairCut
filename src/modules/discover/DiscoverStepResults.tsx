@@ -1,6 +1,5 @@
 "use client";
 
-import React from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import {
@@ -192,8 +191,8 @@ export function DiscoverStepResults({
                 {/* Action buttons */}
                 <div className="flex flex-col sm:flex-row gap-2 pt-1">
                   <Link
-                    href="/book"
-                    className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#c5a880] text-[#0d0c0b] font-semibold text-sm hover:bg-[#d4b898] transition-colors"
+                    href={`/book?style=${encodeURIComponent(rec.name)}`}
+                    className="flex-1 inline-flex min-h-11 items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#c5a880] text-[#0d0c0b] font-semibold text-sm hover:bg-[#d4b898] transition-colors"
                   >
                     <Scissors className="w-4 h-4" /> Book This Style
                   </Link>

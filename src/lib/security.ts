@@ -19,6 +19,25 @@ export function isValidRequestOrigin(
   }
 }
 
+/** Constant-time comparison for secrets (hashed first so lengths cannot leak). */
+export function safeEqual(a: string | null | undefined, b: string | null | undefined): boolean {
+  if (typeof a !== "string" || typeof b !== "string") return false;
+  const left = createHash("sha256").update(a).digest();
+  const right = createHash("sha256").update(b).digest();
+  return timingSafeEqual(left, right);
+}
+
+/** Canonicalizes a login identifier so equivalent phone spellings share a rate-limit bucket. */
+export function normalizeLoginIdentifier(identifier: string): string {
+  const clean = identifier.trim().toLowerCase();
+  if (!clean) return "";
+  if (clean.includes("@")) return clean;
+  const digits = clean.replace(/[^0-9]/g, "");
+  // Login matches phone numbers by suffix, so country-code variants must share
+  // a bucket. Using the final 10 digits folds +977/0-prefixed spellings together.
+  return digits ? `phone:${digits.slice(-10)}` : clean;
+}
+
 export function matchesLegacyPassword(password: string, hash: string): boolean {
   if (!/^[a-f\d]{64}$/i.test(hash)) return false;
 

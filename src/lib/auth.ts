@@ -15,20 +15,32 @@ const rateLimitMap = new Map<string, { count: number; resetTime: number }>();
 let rateLimitChecks = 0;
 const MAX_RATE_LIMIT_ENTRIES = 10_000;
 
+function pruneRateLimits(now: number): void {
+  for (const [key, value] of rateLimitMap) {
+    if (value.resetTime <= now) rateLimitMap.delete(key);
+  }
+
+  // Evict the oldest buckets instead of wiping the whole map. Wiping it let an
+  // attacker reset every limit simply by filling it with random identifiers.
+  if (rateLimitMap.size >= MAX_RATE_LIMIT_ENTRIES) {
+    const oldest = [...rateLimitMap.entries()]
+      .sort((a, b) => a[1].resetTime - b[1].resetTime)
+      .slice(0, rateLimitMap.size - MAX_RATE_LIMIT_ENTRIES + 1);
+    for (const [key] of oldest) rateLimitMap.delete(key);
+  }
+}
+
 export function checkRateLimit(identifier: string, maxRequests: number = 5, windowMs: number = 60000): boolean {
   const now = Date.now();
   // Expire stale keys periodically and cap attacker-controlled key growth.
   if (++rateLimitChecks % 128 === 0 || rateLimitMap.size >= MAX_RATE_LIMIT_ENTRIES) {
-    for (const [key, value] of rateLimitMap) {
-      if (value.resetTime <= now || rateLimitMap.size >= MAX_RATE_LIMIT_ENTRIES) rateLimitMap.delete(key);
-    }
+    pruneRateLimits(now);
   }
   const record = rateLimitMap.get(identifier);
 
   if (!record || now > record.resetTime) {
-    if (rateLimitMap.size < MAX_RATE_LIMIT_ENTRIES) {
-      rateLimitMap.set(identifier, { count: 1, resetTime: now + windowMs });
-    }
+    if (rateLimitMap.size >= MAX_RATE_LIMIT_ENTRIES) pruneRateLimits(now);
+    rateLimitMap.set(identifier, { count: 1, resetTime: now + windowMs });
     return true;
   }
 

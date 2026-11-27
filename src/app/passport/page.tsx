@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -10,7 +10,6 @@ import {
   Shield,
   Clock,
   Star,
-  Camera,
   FileText,
   Award,
   X,
@@ -21,16 +20,19 @@ import MobileBookBar from "@/components/layout/MobileBookBar";
 import { FadeIn } from "@/components/motion/FadeIn";
 import { PageLoader } from "@/components/ui/LoadingSpinner";
 import { useAuth } from "@/context/AuthContext";
+import { useToast } from "@/context/ToastContext";
 import type { HairPassport, Stylist } from "@/lib/types";
 
 export default function HairPassportPage() {
   const { user, loading } = useAuth();
+  const toast = useToast();
   const router = useRouter();
   const [passport, setPassport] = useState<HairPassport | null>(null);
   const [stylists, setStylists] = useState<Stylist[]>([]);
   const [isEditing, setIsEditing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [loadingData, setLoadingData] = useState(true);
 
   const [formData, setFormData] = useState({
     currentStyle: "",
@@ -65,7 +67,10 @@ export default function HairPassportPage() {
 
     // Fetch passport
     fetch("/api/passport", { credentials: "include" })
-      .then((res) => res.json())
+      .then((res) => {
+        if (!res.ok) throw new Error("Failed to load Hair Passport");
+        return res.json();
+      })
       .then((data) => {
         if (data.passport) {
           setPassport(data.passport);
@@ -86,13 +91,14 @@ export default function HairPassportPage() {
             stylingProducts: data.passport.stylingProducts || "",
             lastHaircutDate: data.passport.lastHaircutDate || "",
             lastHaircutStyle: data.passport.lastHaircutStyle || "",
-            satisfactionScore: data.passport.satisfactionScore || 5,
+            satisfactionScore: data.passport.satisfactionScore ?? 5,
             preferredStylistId: data.passport.preferredStylistId || "",
             notes: data.passport.notes || "",
           });
         }
       })
-      .catch(() => setError("Failed to load Hair Passport"));
+      .catch(() => setError("We couldn't load your Hair Passport. Please try again."))
+      .finally(() => setLoadingData(false));
 
     // Fetch stylists
     fetch("/api/stylists")
@@ -107,10 +113,9 @@ export default function HairPassportPage() {
     setError(null);
 
     try {
-      const url = passport ? "/api/passport" : "/api/passport";
       const method = passport ? "PATCH" : "POST";
 
-      const response = await fetch(url, {
+      const response = await fetch("/api/passport", {
         method,
         headers: { "Content-Type": "application/json" },
         credentials: "include",
@@ -125,6 +130,7 @@ export default function HairPassportPage() {
 
       setPassport(data.passport);
       setIsEditing(false);
+      toast.success("Your Hair Passport has been saved.", "Saved");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to save");
     } finally {
@@ -140,7 +146,7 @@ export default function HairPassportPage() {
     return diff;
   };
 
-  if (loading || !user) {
+  if (loading || !user || loadingData) {
     return <PageLoader message="Loading your Hair Passport..." />;
   }
 
@@ -162,7 +168,7 @@ export default function HairPassportPage() {
                     Your Personal Profile
                   </span>
                 </div>
-                <h1 className="text-4xl font-bold text-white" style={{ fontFamily: "'Cormorant Garamond', serif" }}>
+                <h1 className="text-4xl font-bold text-white" style={{ fontFamily: "var(--font-display)" }}>
                   Hair Passport
                 </h1>
                 <p className="text-[#78716c] text-sm mt-2">
@@ -193,7 +199,7 @@ export default function HairPassportPage() {
               {isEditing ? (
               <FadeIn>
                 <div className="glass-card rounded-2xl p-6 lg:p-8">
-                  <h2 className="text-xl font-bold text-white mb-6">Create Your Hair Passport</h2>
+                  <h2 className="text-xl font-bold text-white mb-6">{passport ? "Edit Your Hair Passport" : "Create Your Hair Passport"}</h2>
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     {/* Current Style */}
@@ -489,7 +495,7 @@ export default function HairPassportPage() {
                   {/* Passport Header */}
                   <div className="flex items-start justify-between mb-8 pb-6 border-b border-[#2e2b26]">
                     <div>
-                      <h2 className="text-2xl font-bold text-white mb-2" style={{ fontFamily: "'Cormorant Garamond', serif" }}>
+                      <h2 className="text-2xl font-bold text-white mb-2" style={{ fontFamily: "var(--font-display)" }}>
                         {passport.currentStyle}
                       </h2>
                       <div className="flex items-center gap-3 text-sm text-[#78716c]">
@@ -497,7 +503,7 @@ export default function HairPassportPage() {
                           <Clock className="w-4 h-4" />
                           {daysSince !== null ? `${daysSince} days ago` : "Not recorded"}
                         </span>
-                        {passport.satisfactionScore && (
+                        {passport.satisfactionScore !== undefined && passport.satisfactionScore !== null && (
                           <span className="flex items-center gap-1">
                             <Star className="w-4 h-4 text-[#c5a880]" fill="currentColor" />
                             {passport.satisfactionScore}/5
@@ -593,11 +599,12 @@ export default function HairPassportPage() {
                     >
                       <Edit className="w-4 h-4" /> Update Passport
                     </button>
-                    <button className="flex items-center gap-2 border border-[#2e2b26] text-[#e0d8cd] px-5 py-2.5 rounded-lg font-medium hover:border-[#c5a880] transition-colors">
+                    <button
+                      type="button"
+                      onClick={() => router.push("/barber-brief")}
+                      className="flex min-h-11 items-center gap-2 rounded-lg border border-[#2e2b26] px-5 py-2.5 font-medium text-[#e0d8cd] transition-colors hover:border-[#c5a880]"
+                    >
                       <FileText className="w-4 h-4" /> Generate Barber Brief
-                    </button>
-                    <button className="flex items-center gap-2 border border-[#2e2b26] text-[#e0d8cd] px-5 py-2.5 rounded-lg font-medium hover:border-[#c5a880] transition-colors">
-                      <Camera className="w-4 h-4" /> Add Photo
                     </button>
                   </div>
                 </div>
