@@ -13,15 +13,16 @@ import {
   FileText,
   Award,
   X,
+  LoaderCircle,
 } from "lucide-react";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
 import MobileBookBar from "@/components/layout/MobileBookBar";
 import { FadeIn } from "@/components/motion/FadeIn";
-import { PageLoader } from "@/components/ui/LoadingSpinner";
 import { useAuth } from "@/context/AuthContext";
 import { useToast } from "@/context/ToastContext";
 import type { HairPassport, Stylist } from "@/lib/types";
+import PageLoading from "@/components/ui/PageLoading";
 
 export default function HairPassportPage() {
   const { user, loading } = useAuth();
@@ -40,7 +41,7 @@ export default function HairPassportPage() {
     topLength: "",
     necklinePreference: "",
     finishType: "",
-    hairTexture: "medium" as HairPassport["hairTexture"],
+    hairTexture: "straight" as HairPassport["hairTexture"],
     hairDensity: "medium" as HairPassport["hairDensity"],
     hairLength: "medium" as HairPassport["hairLength"],
     hairType: "",
@@ -146,9 +147,9 @@ export default function HairPassportPage() {
     return diff;
   };
 
-  if (loading || !user || loadingData) {
-    return <PageLoader message="Loading your Hair Passport..." />;
-  }
+  if (loading) return <PageLoading label="Loading your hair passport" />;
+  if (!user) return <PageLoading label="Taking you to sign in" />;
+  if (loadingData) return <PageLoading label="Loading your hair passport" />;
 
   const daysSince = getDaysSinceLastCut();
 
@@ -157,18 +158,18 @@ export default function HairPassportPage() {
       <Navbar />
       <MobileBookBar />
       <main className="min-h-screen pb-24 lg:pb-0">
-        <section className="pt-32 pb-16 px-4">
+        <section className="px-4 pb-16 pt-32">
           <div className="max-w-4xl mx-auto">
             {/* Header */}
-            <FadeIn className="flex items-center justify-between mb-8">
-              <div>
+            <FadeIn className="mb-8 flex flex-wrap items-center justify-between gap-4">
+              <div className="min-w-0">
                 <div className="flex items-center gap-2 mb-2">
-                  <Shield className="w-5 h-5 text-[#c5a880]" />
-                  <span className="text-[#c5a880] text-xs font-semibold tracking-[0.25em] uppercase">
+                  <Shield className="w-5 h-5 text-[#ff5263]" />
+                  <span className="text-[#ff5263] text-xs font-semibold tracking-[0.25em] uppercase">
                     Your Personal Profile
                   </span>
                 </div>
-                <h1 className="text-4xl font-bold text-white" style={{ fontFamily: "var(--font-display)" }}>
+                <h1 className="text-4xl font-bold text-white font-display">
                   Hair Passport
                 </h1>
                 <p className="text-[#78716c] text-sm mt-2">
@@ -177,8 +178,9 @@ export default function HairPassportPage() {
               </div>
               {passport && !isEditing && (
                 <button
+                  type="button"
                   onClick={() => setIsEditing(true)}
-                  className="flex items-center gap-2 bg-[#c5a880] text-[#141312] px-4 py-2 rounded-lg font-semibold text-sm hover:bg-[#d4b898] transition-colors"
+                  className="flex items-center gap-2 bg-[#d7192d] text-[#141312] px-4 py-2 rounded-lg font-semibold text-sm hover:bg-[#a30e21] transition-colors"
                 >
                   <Edit className="w-4 h-4" /> Edit
                 </button>
@@ -189,6 +191,7 @@ export default function HairPassportPage() {
               <motion.div
                 initial={{ opacity: 0, y: -10 }}
                 animate={{ opacity: 1, y: 0 }}
+                role="alert"
                 className="mb-6 bg-red-900/20 border border-red-800/50 text-red-200 px-4 py-3 rounded-lg"
               >
                 {error}
@@ -198,29 +201,39 @@ export default function HairPassportPage() {
             <AnimatePresence mode="wait">
               {isEditing ? (
               <FadeIn>
-                <div className="glass-card rounded-2xl p-6 lg:p-8">
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    void handleSave();
+                  }}
+                  className="glass-card rounded-lg p-6 lg:p-8"
+                >
                   <h2 className="text-xl font-bold text-white mb-6">{passport ? "Edit Your Hair Passport" : "Create Your Hair Passport"}</h2>
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     {/* Current Style */}
                     <div>
-                      <label className="block text-[#b0a090] text-sm font-medium mb-2">Current Style</label>
+                      <label htmlFor="hp-current-style" className="block text-[#b0a090] text-sm font-medium mb-2">Current Style</label>
                       <input
+                        id="hp-current-style"
                         type="text"
+                        required
                         value={formData.currentStyle}
                         onChange={(e) => setFormData({ ...formData, currentStyle: e.target.value })}
-                        className="w-full bg-[#141312] border border-[#2e2b26] rounded-lg px-4 py-3 text-white focus:border-[#c5a880] focus:outline-none transition-colors"
+                        className="w-full bg-[#141312] border border-[#2e2b26] rounded-lg px-4 py-3 text-white focus:border-[#d7192d] focus:outline-none transition-colors"
                         placeholder="e.g., Textured Low Taper"
                       />
                     </div>
 
                     {/* Hair Texture */}
                     <div>
-                      <label className="block text-[#b0a090] text-sm font-medium mb-2">Hair Texture</label>
+                      <label htmlFor="hp-hair-texture" className="block text-[#b0a090] text-sm font-medium mb-2">Hair Texture</label>
                       <select
+                        id="hp-hair-texture"
+                        required
                         value={formData.hairTexture}
                         onChange={(e) => setFormData({ ...formData, hairTexture: e.target.value as HairPassport["hairTexture"] })}
-                        className="w-full bg-[#141312] border border-[#2e2b26] rounded-lg px-4 py-3 text-white focus:border-[#c5a880] focus:outline-none transition-colors"
+                        className="w-full bg-[#141312] border border-[#2e2b26] rounded-lg px-4 py-3 text-white focus:border-[#d7192d] focus:outline-none transition-colors"
                       >
                         <option value="straight">Straight</option>
                         <option value="wavy">Wavy</option>
@@ -231,11 +244,13 @@ export default function HairPassportPage() {
 
                     {/* Hair Density */}
                     <div>
-                      <label className="block text-[#b0a090] text-sm font-medium mb-2">Hair Density</label>
+                      <label htmlFor="hp-hair-density" className="block text-[#b0a090] text-sm font-medium mb-2">Hair Density</label>
                       <select
+                        id="hp-hair-density"
+                        required
                         value={formData.hairDensity}
                         onChange={(e) => setFormData({ ...formData, hairDensity: e.target.value as HairPassport["hairDensity"] })}
-                        className="w-full bg-[#141312] border border-[#2e2b26] rounded-lg px-4 py-3 text-white focus:border-[#c5a880] focus:outline-none transition-colors"
+                        className="w-full bg-[#141312] border border-[#2e2b26] rounded-lg px-4 py-3 text-white focus:border-[#d7192d] focus:outline-none transition-colors"
                       >
                         <option value="thin">Thin</option>
                         <option value="medium">Medium</option>
@@ -245,11 +260,13 @@ export default function HairPassportPage() {
 
                     {/* Hair Length */}
                     <div>
-                      <label className="block text-[#b0a090] text-sm font-medium mb-2">Hair Length</label>
+                      <label htmlFor="hp-hair-length" className="block text-[#b0a090] text-sm font-medium mb-2">Hair Length</label>
                       <select
+                        id="hp-hair-length"
+                        required
                         value={formData.hairLength}
                         onChange={(e) => setFormData({ ...formData, hairLength: e.target.value as HairPassport["hairLength"] })}
-                        className="w-full bg-[#141312] border border-[#2e2b26] rounded-lg px-4 py-3 text-white focus:border-[#c5a880] focus:outline-none transition-colors"
+                        className="w-full bg-[#141312] border border-[#2e2b26] rounded-lg px-4 py-3 text-white focus:border-[#d7192d] focus:outline-none transition-colors"
                       >
                         <option value="very-short">Very Short</option>
                         <option value="short">Short</option>
@@ -261,59 +278,69 @@ export default function HairPassportPage() {
 
                     {/* Side Length */}
                     <div>
-                      <label className="block text-[#b0a090] text-sm font-medium mb-2">Side Length</label>
+                      <label htmlFor="hp-side-length" className="block text-[#b0a090] text-sm font-medium mb-2">Side Length</label>
                       <input
+                        id="hp-side-length"
                         type="text"
+                        required
                         value={formData.sideLength}
                         onChange={(e) => setFormData({ ...formData, sideLength: e.target.value })}
-                        className="w-full bg-[#141312] border border-[#2e2b26] rounded-lg px-4 py-3 text-white focus:border-[#c5a880] focus:outline-none transition-colors"
+                        className="w-full bg-[#141312] border border-[#2e2b26] rounded-lg px-4 py-3 text-white focus:border-[#d7192d] focus:outline-none transition-colors"
                         placeholder="e.g., #2 fade"
                       />
                     </div>
 
                     {/* Top Length */}
                     <div>
-                      <label className="block text-[#b0a090] text-sm font-medium mb-2">Top Length</label>
+                      <label htmlFor="hp-top-length" className="block text-[#b0a090] text-sm font-medium mb-2">Top Length</label>
                       <input
+                        id="hp-top-length"
                         type="text"
+                        required
                         value={formData.topLength}
                         onChange={(e) => setFormData({ ...formData, topLength: e.target.value })}
-                        className="w-full bg-[#141312] border border-[#2e2b26] rounded-lg px-4 py-3 text-white focus:border-[#c5a880] focus:outline-none transition-colors"
+                        className="w-full bg-[#141312] border border-[#2e2b26] rounded-lg px-4 py-3 text-white focus:border-[#d7192d] focus:outline-none transition-colors"
                         placeholder="e.g., Medium textured"
                       />
                     </div>
 
                     {/* Neckline Preference */}
                     <div>
-                      <label className="block text-[#b0a090] text-sm font-medium mb-2">Neckline Preference</label>
+                      <label htmlFor="hp-neckline" className="block text-[#b0a090] text-sm font-medium mb-2">Neckline Preference</label>
                       <input
+                        id="hp-neckline"
                         type="text"
+                        required
                         value={formData.necklinePreference}
                         onChange={(e) => setFormData({ ...formData, necklinePreference: e.target.value })}
-                        className="w-full bg-[#141312] border border-[#2e2b26] rounded-lg px-4 py-3 text-white focus:border-[#c5a880] focus:outline-none transition-colors"
+                        className="w-full bg-[#141312] border border-[#2e2b26] rounded-lg px-4 py-3 text-white focus:border-[#d7192d] focus:outline-none transition-colors"
                         placeholder="e.g., Natural line"
                       />
                     </div>
 
                     {/* Finish Type */}
                     <div>
-                      <label className="block text-[#b0a090] text-sm font-medium mb-2">Finish Type</label>
+                      <label htmlFor="hp-finish-type" className="block text-[#b0a090] text-sm font-medium mb-2">Finish Type</label>
                       <input
+                        id="hp-finish-type"
                         type="text"
+                        required
                         value={formData.finishType}
                         onChange={(e) => setFormData({ ...formData, finishType: e.target.value })}
-                        className="w-full bg-[#141312] border border-[#2e2b26] rounded-lg px-4 py-3 text-white focus:border-[#c5a880] focus:outline-none transition-colors"
+                        className="w-full bg-[#141312] border border-[#2e2b26] rounded-lg px-4 py-3 text-white focus:border-[#d7192d] focus:outline-none transition-colors"
                         placeholder="e.g., Matte finish"
                       />
                     </div>
 
                     {/* Maintenance Level */}
                     <div>
-                      <label className="block text-[#b0a090] text-sm font-medium mb-2">Maintenance Level</label>
+                      <label htmlFor="hp-maintenance" className="block text-[#b0a090] text-sm font-medium mb-2">Maintenance Level</label>
                       <select
+                        id="hp-maintenance"
+                        required
                         value={formData.maintenanceLevel}
                         onChange={(e) => setFormData({ ...formData, maintenanceLevel: e.target.value as HairPassport["maintenanceLevel"] })}
-                        className="w-full bg-[#141312] border border-[#2e2b26] rounded-lg px-4 py-3 text-white focus:border-[#c5a880] focus:outline-none transition-colors"
+                        className="w-full bg-[#141312] border border-[#2e2b26] rounded-lg px-4 py-3 text-white focus:border-[#d7192d] focus:outline-none transition-colors"
                       >
                         <option value="low">Low</option>
                         <option value="medium">Medium</option>
@@ -323,71 +350,78 @@ export default function HairPassportPage() {
 
                     {/* Hair Type */}
                     <div>
-                      <label className="block text-[#b0a090] text-sm font-medium mb-2">Hair Type</label>
+                      <label htmlFor="hp-hair-type" className="block text-[#b0a090] text-sm font-medium mb-2">Hair Type</label>
                       <input
+                        id="hp-hair-type"
                         type="text"
+                        required
                         value={formData.hairType}
                         onChange={(e) => setFormData({ ...formData, hairType: e.target.value })}
-                        className="w-full bg-[#141312] border border-[#2e2b26] rounded-lg px-4 py-3 text-white focus:border-[#c5a880] focus:outline-none transition-colors"
+                        className="w-full bg-[#141312] border border-[#2e2b26] rounded-lg px-4 py-3 text-white focus:border-[#d7192d] focus:outline-none transition-colors"
                         placeholder="e.g., Fine, coarse, etc."
                       />
                     </div>
 
                     {/* Face Shape */}
                     <div>
-                      <label className="block text-[#b0a090] text-sm font-medium mb-2">Face Shape (Optional)</label>
+                      <label htmlFor="hp-face-shape" className="block text-[#b0a090] text-sm font-medium mb-2">Face Shape (Optional)</label>
                       <input
+                        id="hp-face-shape"
                         type="text"
                         value={formData.faceShape}
                         onChange={(e) => setFormData({ ...formData, faceShape: e.target.value })}
-                        className="w-full bg-[#141312] border border-[#2e2b26] rounded-lg px-4 py-3 text-white focus:border-[#c5a880] focus:outline-none transition-colors"
+                        className="w-full bg-[#141312] border border-[#2e2b26] rounded-lg px-4 py-3 text-white focus:border-[#d7192d] focus:outline-none transition-colors"
                         placeholder="e.g., Oval, Square, Round"
                       />
                     </div>
 
                     {/* Fade Type */}
                     <div>
-                      <label className="block text-[#b0a090] text-sm font-medium mb-2">Fade Type (Optional)</label>
+                      <label htmlFor="hp-fade-type" className="block text-[#b0a090] text-sm font-medium mb-2">Fade Type (Optional)</label>
                       <input
+                        id="hp-fade-type"
                         type="text"
                         value={formData.fadeType}
                         onChange={(e) => setFormData({ ...formData, fadeType: e.target.value })}
-                        className="w-full bg-[#141312] border border-[#2e2b26] rounded-lg px-4 py-3 text-white focus:border-[#c5a880] focus:outline-none transition-colors"
+                        className="w-full bg-[#141312] border border-[#2e2b26] rounded-lg px-4 py-3 text-white focus:border-[#d7192d] focus:outline-none transition-colors"
                         placeholder="e.g., Low taper, Skin fade"
                       />
                     </div>
 
                     {/* Beard Preference */}
                     <div>
-                      <label className="block text-[#b0a090] text-sm font-medium mb-2">Beard Preference (Optional)</label>
+                      <label htmlFor="hp-beard" className="block text-[#b0a090] text-sm font-medium mb-2">Beard Preference (Optional)</label>
                       <input
+                        id="hp-beard"
                         type="text"
                         value={formData.beardPreference}
                         onChange={(e) => setFormData({ ...formData, beardPreference: e.target.value })}
-                        className="w-full bg-[#141312] border border-[#2e2b26] rounded-lg px-4 py-3 text-white focus:border-[#c5a880] focus:outline-none transition-colors"
+                        className="w-full bg-[#141312] border border-[#2e2b26] rounded-lg px-4 py-3 text-white focus:border-[#d7192d] focus:outline-none transition-colors"
                         placeholder="e.g., Full beard, Clean shave"
                       />
                     </div>
 
                     {/* Styling Products */}
                     <div>
-                      <label className="block text-[#b0a090] text-sm font-medium mb-2">Styling Products (Optional)</label>
+                      <label htmlFor="hp-products" className="block text-[#b0a090] text-sm font-medium mb-2">Styling Products (Optional)</label>
                       <input
+                        id="hp-products"
                         type="text"
                         value={formData.stylingProducts}
                         onChange={(e) => setFormData({ ...formData, stylingProducts: e.target.value })}
-                        className="w-full bg-[#141312] border border-[#2e2b26] rounded-lg px-4 py-3 text-white focus:border-[#c5a880] focus:outline-none transition-colors"
+                        className="w-full bg-[#141312] border border-[#2e2b26] rounded-lg px-4 py-3 text-white focus:border-[#d7192d] focus:outline-none transition-colors"
                         placeholder="e.g., Matte paste, Pomade"
                       />
                     </div>
 
                     {/* Preferred Stylist */}
                     <div>
-                      <label className="block text-[#b0a090] text-sm font-medium mb-2">Preferred Stylist (Optional)</label>
+                      <label htmlFor="hp-stylist" className="block text-[#b0a090] text-sm font-medium mb-2">Preferred Stylist (Optional)</label>
                       <select
+                        id="hp-stylist"
                         value={formData.preferredStylistId}
                         onChange={(e) => setFormData({ ...formData, preferredStylistId: e.target.value })}
-                        className="w-full bg-[#141312] border border-[#2e2b26] rounded-lg px-4 py-3 text-white focus:border-[#c5a880] focus:outline-none transition-colors"
+                        className="w-full bg-[#141312] border border-[#2e2b26] rounded-lg px-4 py-3 text-white focus:border-[#d7192d] focus:outline-none transition-colors"
                       >
                         <option value="">No preference</option>
                         {stylists.map((stylist) => (
@@ -400,39 +434,43 @@ export default function HairPassportPage() {
 
                     {/* Last Haircut Date */}
                     <div>
-                      <label className="block text-[#b0a090] text-sm font-medium mb-2">Last Haircut Date (Optional)</label>
+                      <label htmlFor="hp-last-cut-date" className="block text-[#b0a090] text-sm font-medium mb-2">Last Haircut Date (Optional)</label>
                       <input
+                        id="hp-last-cut-date"
                         type="date"
                         value={formData.lastHaircutDate}
                         onChange={(e) => setFormData({ ...formData, lastHaircutDate: e.target.value })}
-                        className="w-full bg-[#141312] border border-[#2e2b26] rounded-lg px-4 py-3 text-white focus:border-[#c5a880] focus:outline-none transition-colors"
+                        className="w-full bg-[#141312] border border-[#2e2b26] rounded-lg px-4 py-3 text-white focus:border-[#d7192d] focus:outline-none transition-colors"
                       />
                     </div>
 
                     {/* Last Haircut Style */}
                     <div>
-                      <label className="block text-[#b0a090] text-sm font-medium mb-2">Last Haircut Style (Optional)</label>
+                      <label htmlFor="hp-last-cut-style" className="block text-[#b0a090] text-sm font-medium mb-2">Last Haircut Style (Optional)</label>
                       <input
+                        id="hp-last-cut-style"
                         type="text"
                         value={formData.lastHaircutStyle}
                         onChange={(e) => setFormData({ ...formData, lastHaircutStyle: e.target.value })}
-                        className="w-full bg-[#141312] border border-[#2e2b26] rounded-lg px-4 py-3 text-white focus:border-[#c5a880] focus:outline-none transition-colors"
+                        className="w-full bg-[#141312] border border-[#2e2b26] rounded-lg px-4 py-3 text-white focus:border-[#d7192d] focus:outline-none transition-colors"
                         placeholder="e.g., Taper cut with texture"
                       />
                     </div>
 
                     {/* Satisfaction Score */}
                     <div>
-                      <label className="block text-[#b0a090] text-sm font-medium mb-2">Satisfaction Score (1-5)</label>
-                      <div className="flex gap-2">
+                      <p id="hp-satisfaction-label" className="block text-[#b0a090] text-sm font-medium mb-2">Satisfaction Score (1-5)</p>
+                      <div role="group" aria-labelledby="hp-satisfaction-label" className="flex gap-2">
                         {[1, 2, 3, 4, 5].map((score) => (
                           <button
                             key={score}
                             type="button"
+                            aria-pressed={formData.satisfactionScore === score}
+                            aria-label={`${score} out of 5`}
                             onClick={() => setFormData({ ...formData, satisfactionScore: score })}
                             className={`w-10 h-10 rounded-lg flex items-center justify-center transition-colors ${
                               formData.satisfactionScore >= score
-                                ? "bg-[#c5a880] text-[#141312]"
+                                ? "bg-[#d7192d] text-[#141312]"
                                 : "bg-[#141312] border border-[#2e2b26] text-[#78716c]"
                             }`}
                           >
@@ -444,44 +482,40 @@ export default function HairPassportPage() {
 
                     {/* Notes */}
                     <div className="md:col-span-2">
-                      <label className="block text-[#b0a090] text-sm font-medium mb-2">Additional Notes (Optional)</label>
+                      <label htmlFor="hp-notes" className="block text-[#b0a090] text-sm font-medium mb-2">Additional Notes (Optional)</label>
                       <textarea
+                        id="hp-notes"
                         value={formData.notes}
                         onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
+                        aria-describedby="hp-notes-count"
                         rows={4}
-                        className="w-full bg-[#141312] border border-[#2e2b26] rounded-lg px-4 py-3 text-white focus:border-[#c5a880] focus:outline-none transition-colors resize-none"
+                        className="w-full bg-[#141312] border border-[#2e2b26] rounded-lg px-4 py-3 text-white focus:border-[#d7192d] focus:outline-none transition-colors resize-none"
                         placeholder="Any additional preferences or notes for your stylist..."
                         maxLength={1000}
                       />
-                      <p className="text-[#78716c] text-xs mt-1">{formData.notes.length}/1000 characters</p>
+                      <p id="hp-notes-count" className="mt-1 text-xs text-[#78716c]">{formData.notes.length}/1000 characters</p>
                     </div>
                   </div>
 
                   <div className="flex gap-3 mt-8">
                     <button
-                      onClick={handleSave}
+                      type="submit"
                       disabled={isSaving}
-                      className="flex items-center gap-2 bg-[#c5a880] text-[#141312] px-6 py-3 rounded-lg font-semibold hover:bg-[#d4b898] transition-colors disabled:opacity-50"
+                      aria-busy={isSaving}
+                      className="flex min-h-11 items-center gap-2 rounded-lg bg-[#d7192d] px-6 py-3 font-semibold text-[#141312] transition-colors hover:bg-[#a30e21] disabled:opacity-50"
                     >
-                      {isSaving ? (
-                        <>
-                          <div className="w-4 h-4 border-2 border-[#141312] border-t-transparent rounded-full animate-spin" />
-                          Saving...
-                        </>
-                      ) : (
-                        <>
-                          <Save className="w-4 h-4" /> Save Hair Passport
-                        </>
-                      )}
+                      {isSaving ? <><LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" /> Saving…</> : <><Save className="h-4 w-4" aria-hidden="true" /> Save Hair Passport</>}
                     </button>
                     <button
+                      type="button"
+                      disabled={isSaving}
                       onClick={() => setIsEditing(false)}
-                      className="flex items-center gap-2 border border-[#2e2b26] text-[#e0d8cd] px-6 py-3 rounded-lg font-medium hover:border-[#c5a880] transition-colors"
+                      className="flex min-h-11 items-center gap-2 rounded-lg border border-[#2e2b26] px-6 py-3 font-medium text-[#e0d8cd] transition-colors hover:border-[#d7192d] disabled:opacity-50"
                     >
-                      <X className="w-4 h-4" /> Cancel
+                      <X className="h-4 w-4" aria-hidden="true" /> Cancel
                     </button>
                   </div>
-                </div>
+                </form>
               </FadeIn>
             ) : passport ? (
               <motion.div
@@ -491,11 +525,11 @@ export default function HairPassportPage() {
                 exit={{ opacity: 0, y: -20 }}
                 transition={{ duration: 0.3 }}
               >
-                <div className="glass-card rounded-2xl p-6 lg:p-8 border border-[#c5a880]/30">
+                <div className="glass-card rounded-lg p-6 lg:p-8 border border-[#d7192d]/30">
                   {/* Passport Header */}
                   <div className="flex items-start justify-between mb-8 pb-6 border-b border-[#2e2b26]">
                     <div>
-                      <h2 className="text-2xl font-bold text-white mb-2" style={{ fontFamily: "var(--font-display)" }}>
+                      <h2 className="text-2xl font-bold text-white mb-2 font-display">
                         {passport.currentStyle}
                       </h2>
                       <div className="flex items-center gap-3 text-sm text-[#78716c]">
@@ -505,16 +539,16 @@ export default function HairPassportPage() {
                         </span>
                         {passport.satisfactionScore !== undefined && passport.satisfactionScore !== null && (
                           <span className="flex items-center gap-1">
-                            <Star className="w-4 h-4 text-[#c5a880]" fill="currentColor" />
+                            <Star className="w-4 h-4 text-[#ff5263]" fill="currentColor" />
                             {passport.satisfactionScore}/5
                           </span>
                         )}
                       </div>
                     </div>
                     <div className="flex items-center gap-2">
-                      <Award className="w-8 h-8 text-[#c5a880]" />
+                      <Award className="w-8 h-8 text-[#ff5263]" />
                       <div className="text-right">
-                        <p className="text-[#c5a880] text-xs font-semibold">MAINTENANCE</p>
+                        <p className="text-[#ff5263] text-xs font-semibold">MAINTENANCE</p>
                         <p className="text-white text-lg font-bold capitalize">{passport.maintenanceLevel}</p>
                       </div>
                     </div>
@@ -522,44 +556,44 @@ export default function HairPassportPage() {
 
                   {/* Passport Details Grid */}
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
-                    <div className="bg-[#141312] rounded-xl p-4 border border-[#2e2b26]">
+                    <div className="rounded-lg border border-[#2e2b26] bg-[#141312] p-4">
                       <p className="text-[#78716c] text-xs font-medium mb-1">Sides</p>
                       <p className="text-white font-semibold">{passport.sideLength}</p>
                     </div>
-                    <div className="bg-[#141312] rounded-xl p-4 border border-[#2e2b26]">
+                    <div className="rounded-lg border border-[#2e2b26] bg-[#141312] p-4">
                       <p className="text-[#78716c] text-xs font-medium mb-1">Top</p>
                       <p className="text-white font-semibold">{passport.topLength}</p>
                     </div>
-                    <div className="bg-[#141312] rounded-xl p-4 border border-[#2e2b26]">
+                    <div className="rounded-lg border border-[#2e2b26] bg-[#141312] p-4">
                       <p className="text-[#78716c] text-xs font-medium mb-1">Neckline</p>
                       <p className="text-white font-semibold">{passport.necklinePreference}</p>
                     </div>
-                    <div className="bg-[#141312] rounded-xl p-4 border border-[#2e2b26]">
+                    <div className="rounded-lg border border-[#2e2b26] bg-[#141312] p-4">
                       <p className="text-[#78716c] text-xs font-medium mb-1">Finish</p>
                       <p className="text-white font-semibold">{passport.finishType}</p>
                     </div>
-                    <div className="bg-[#141312] rounded-xl p-4 border border-[#2e2b26]">
+                    <div className="rounded-lg border border-[#2e2b26] bg-[#141312] p-4">
                       <p className="text-[#78716c] text-xs font-medium mb-1">Texture</p>
                       <p className="text-white font-semibold capitalize">{passport.hairTexture}</p>
                     </div>
-                    <div className="bg-[#141312] rounded-xl p-4 border border-[#2e2b26]">
+                    <div className="rounded-lg border border-[#2e2b26] bg-[#141312] p-4">
                       <p className="text-[#78716c] text-xs font-medium mb-1">Density</p>
                       <p className="text-white font-semibold capitalize">{passport.hairDensity}</p>
                     </div>
                     {passport.fadeType && (
-                      <div className="bg-[#141312] rounded-xl p-4 border border-[#2e2b26]">
+                      <div className="rounded-lg border border-[#2e2b26] bg-[#141312] p-4">
                         <p className="text-[#78716c] text-xs font-medium mb-1">Fade Type</p>
                         <p className="text-white font-semibold">{passport.fadeType}</p>
                       </div>
                     )}
                     {passport.beardPreference && (
-                      <div className="bg-[#141312] rounded-xl p-4 border border-[#2e2b26]">
+                      <div className="rounded-lg border border-[#2e2b26] bg-[#141312] p-4">
                         <p className="text-[#78716c] text-xs font-medium mb-1">Beard</p>
                         <p className="text-white font-semibold">{passport.beardPreference}</p>
                       </div>
                     )}
                     {passport.stylingProducts && (
-                      <div className="bg-[#141312] rounded-xl p-4 border border-[#2e2b26]">
+                      <div className="rounded-lg border border-[#2e2b26] bg-[#141312] p-4">
                         <p className="text-[#78716c] text-xs font-medium mb-1">Products</p>
                         <p className="text-white font-semibold">{passport.stylingProducts}</p>
                       </div>
@@ -583,8 +617,8 @@ export default function HairPassportPage() {
 
                   {/* Preferred Stylist */}
                   {passport.preferredStylistId && (
-                    <div className="bg-[#c5a880]/10 border border-[#c5a880]/30 rounded-xl p-4 mb-6">
-                      <p className="text-[#c5a880] text-xs font-semibold mb-1">PREFERRED STYLIST</p>
+                    <div className="mb-6 rounded-lg border border-[#d7192d]/30 bg-[#d7192d]/10 p-4">
+                      <p className="text-[#ff5263] text-xs font-semibold mb-1">PREFERRED STYLIST</p>
                       <p className="text-white font-semibold">
                         {stylists.find((s) => s.id === passport.preferredStylistId)?.name || "Unknown"}
                       </p>
@@ -594,15 +628,16 @@ export default function HairPassportPage() {
                   {/* Action Buttons */}
                   <div className="flex flex-wrap gap-3">
                     <button
+                      type="button"
                       onClick={() => setIsEditing(true)}
-                      className="flex items-center gap-2 bg-[#c5a880] text-[#141312] px-5 py-2.5 rounded-lg font-semibold text-sm hover:bg-[#d4b898] transition-colors"
+                      className="flex min-h-11 items-center gap-2 rounded-lg bg-[#d7192d] px-5 py-2.5 text-sm font-semibold text-[#141312] transition-colors hover:bg-[#a30e21]"
                     >
                       <Edit className="w-4 h-4" /> Update Passport
                     </button>
                     <button
                       type="button"
                       onClick={() => router.push("/barber-brief")}
-                      className="flex min-h-11 items-center gap-2 rounded-lg border border-[#2e2b26] px-5 py-2.5 font-medium text-[#e0d8cd] transition-colors hover:border-[#c5a880]"
+                      className="flex min-h-11 items-center gap-2 rounded-lg border border-[#2e2b26] px-5 py-2.5 font-medium text-[#e0d8cd] transition-colors hover:border-[#d7192d]"
                     >
                       <FileText className="w-4 h-4" /> Generate Barber Brief
                     </button>
@@ -617,15 +652,16 @@ export default function HairPassportPage() {
                 exit={{ opacity: 0, y: -20 }}
                 transition={{ duration: 0.3 }}
               >
-                <div className="glass-card rounded-2xl p-8 text-center">
-                  <Shield className="w-16 h-16 text-[#c5a880] mx-auto mb-4" />
+                <div className="glass-card rounded-lg p-8 text-center">
+                  <Shield className="w-16 h-16 text-[#ff5263] mx-auto mb-4" />
                   <h2 className="text-2xl font-bold text-white mb-3">Create Your Hair Passport</h2>
                   <p className="text-[#78716c] mb-6 max-w-md mx-auto">
                     Your Hair Passport is a permanent record of your hairstyle preferences, helping you communicate exactly what you want to your stylist.
                   </p>
                   <button
+                    type="button"
                     onClick={() => setIsEditing(true)}
-                    className="flex items-center gap-2 bg-[#c5a880] text-[#141312] px-6 py-3 rounded-lg font-semibold hover:bg-[#d4b898] transition-colors mx-auto"
+                    className="mx-auto flex min-h-11 items-center gap-2 rounded-lg bg-[#d7192d] px-6 py-3 font-semibold text-[#141312] transition-colors hover:bg-[#a30e21]"
                   >
                     <Sparkles className="w-4 h-4" /> Create Hair Passport
                   </button>

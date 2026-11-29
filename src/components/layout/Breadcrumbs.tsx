@@ -6,7 +6,7 @@ import { serializeJsonLd } from "@/lib/json-ld";
 
 const labels: Record<string, string> = {
   about: "About", services: "Services", stylists: "Stylists", gallery: "Gallery", contact: "Contact",
-  consultation: "Style Diagnostic", discover: "Discover Your Style", book: "Book an Appointment",
+  explore: "Explore", consultation: "Style Diagnostic", discover: "Discover Your Style", book: "Book an Appointment",
   auth: "Sign In", dashboard: "Dashboard", passport: "Hair Passport", "style-dna": "Style DNA", "barber-brief": "Barber Brief",
   privacy: "Privacy Policy", terms: "Terms of Use", "data-declaration": "Data Declaration",
 };
@@ -22,7 +22,7 @@ export default function Breadcrumbs() {
     <nav aria-label="Breadcrumb" className="mx-auto max-w-7xl px-4 pt-24 text-xs text-[#a8a29e]">
       <ol className="flex flex-wrap items-center gap-2">{crumbs.map((crumb, index) => <li key={crumb.path} className="flex items-center gap-2">
         {index > 0 && <span aria-hidden="true">/</span>}
-        {index === crumbs.length - 1 ? <span aria-current="page" className="text-[#c5a880]">{crumb.name}</span> : <Link className="hover:text-[#c5a880]" href={crumb.path}>{crumb.name}</Link>}
+        {index === crumbs.length - 1 ? <span aria-current="page" className="text-[#9e1e30]">{crumb.name}</span> : <Link className="inline-flex min-h-11 min-w-11 items-center hover:text-[#9e1e30]" href={crumb.path}>{crumb.name}</Link>}
       </li>)}</ol>
     </nav>
   </>;

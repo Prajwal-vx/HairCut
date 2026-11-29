@@ -17,7 +17,16 @@ async function postHandler(req: Request) {
       );
     }
 
-    const { identifier, password } = await req.json();
+    let body: unknown;
+    try {
+      body = await req.json();
+    } catch {
+      return NextResponse.json({ error: "Invalid JSON body." }, { status: 400 });
+    }
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
+      return NextResponse.json({ error: "Invalid request body." }, { status: 400 });
+    }
+    const { identifier, password } = body as Record<string, unknown>;
 
     if (typeof identifier !== "string" || typeof password !== "string" || !identifier.trim() || !password || identifier.length > 254 || password.length > 72) {
       return NextResponse.json(
@@ -90,7 +99,7 @@ async function postHandler(req: Request) {
 
     return response;
   } catch {
-    return NextResponse.json({ error: "Login failed." }, { status: 400 });
+    return NextResponse.json({ error: "Login is temporarily unavailable." }, { status: 500 });
   }
 }
 

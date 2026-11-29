@@ -1,4 +1,4 @@
-import { withDatabaseRoute, readDatabase, writeDatabase } from "@/lib/db";
+import { withDatabaseRoute, withReadDatabaseRoute, readDatabase, writeDatabase } from "@/lib/db";
 import { NextResponse } from "next/server";
 import { validateOrigin } from "@/lib/auth";
 import { getRequestIdentity } from "@/lib/request-auth";
@@ -71,11 +71,17 @@ async function postHandler(req: Request) {
     return NextResponse.json({ error: "Please log in to submit feedback." }, { status: 401 });
   }
 
+  if (Number(req.headers.get("content-length") || 0) > 8192) {
+    return NextResponse.json({ error: "Request is too large." }, { status: 413 });
+  }
   let body: Record<string, unknown>;
   try {
     body = await req.json();
   } catch {
     return NextResponse.json({ error: "Invalid JSON body." }, { status: 400 });
+  }
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
+    return NextResponse.json({ error: "Invalid request body." }, { status: 400 });
   }
 
   const {
@@ -194,4 +200,4 @@ async function getHandler(req: Request) {
 
 export const POST = withDatabaseRoute(postHandler);
 
-export const GET = withDatabaseRoute(getHandler);
+export const GET = withReadDatabaseRoute(getHandler);

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import {
@@ -11,16 +12,24 @@ import {
   TrendingUp,
   X,
   Zap,
+  Clock,
+  Layers,
+  Crown,
+  Scissors,
+  Leaf,
+  Shield,
+  LoaderCircle,
 } from "lucide-react";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
 import MobileBookBar from "@/components/layout/MobileBookBar";
 import { FadeIn } from "@/components/motion/FadeIn";
-import { PageLoader } from "@/components/ui/LoadingSpinner";
 import { useAuth } from "@/context/AuthContext";
 import { useToast } from "@/context/ToastContext";
 import { Modal } from "@/components/ui/Modal";
 import type { StyleDNA } from "@/lib/types";
+import PageLoading from "@/components/ui/PageLoading";
+import { styleDnaService } from "@/services/styleDnaService";
 
 export default function StyleDNAPage() {
   const { user, loading } = useAuth();
@@ -82,7 +91,9 @@ export default function StyleDNAPage() {
     setError(null);
 
     try {
-      const method = styleDNA ? "PATCH" : "POST";
+      // A computed profile has not been persisted yet, so it must be created
+      // with POST. PATCH only works for profiles saved in the database.
+      const method = styleDNA && styleDNA.id !== "computed" ? "PATCH" : "POST";
 
       const response = await fetch("/api/style-dna", {
         method,
@@ -113,19 +124,7 @@ export default function StyleDNAPage() {
     setError(null);
 
     try {
-      // Delete current DNA to trigger recomputation
-      await fetch("/api/style-dna", {
-        method: "DELETE",
-        credentials: "include",
-      });
-
-      // Fetch to trigger recomputation
-      const response = await fetch("/api/style-dna", { credentials: "include" });
-      const data = await response.json();
-
-      if (!response.ok || !data.styleDNA) {
-        throw new Error(data?.error || "We couldn't recompute your Style DNA. Please try again.");
-      }
+      const data = await styleDnaService.recomputeFromPassport();
 
       setStyleDNA(data.styleDNA);
       setFormData({
@@ -137,7 +136,7 @@ export default function StyleDNAPage() {
         shortStyles: data.styleDNA.shortStyles,
         naturalFinish: data.styleDNA.naturalFinish,
       });
-      toast.success("Your Style DNA has been updated from your visit history.", "Recomputed");
+      toast.success("Your Style DNA has been updated from your Hair Passport.", "Recomputed");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to recompute");
     } finally {
@@ -155,7 +154,9 @@ export default function StyleDNAPage() {
         method: "DELETE",
         credentials: "include",
       });
-      if (!response.ok) throw new Error("Failed to reset your Style DNA");
+      if (!response.ok && response.status !== 404) {
+        throw new Error("Failed to reset your Style DNA");
+      }
 
       setStyleDNA(null);
       setResetOpen(false);
@@ -176,18 +177,18 @@ export default function StyleDNAPage() {
     }
   };
 
-  if (loading || !user || loadingData) {
-    return <PageLoader message="Loading your Style DNA..." />;
-  }
+  if (loading) return <PageLoading label="Loading your style profile" />;
+  if (!user) return <PageLoading label="Taking you to sign in" />;
+  if (loadingData) return <PageLoading label="Loading your style profile" />;
 
   const traits = [
-    { key: "minimalist" as const, label: "Minimalist", icon: "✨", description: "Prefers clean, simple styles" },
-    { key: "lowMaintenance" as const, label: "Low Maintenance", icon: "⏱️", description: "Values easy, quick styling" },
-    { key: "textured" as const, label: "Textured", icon: "🌊", description: "Enjoys natural, layered looks" },
-    { key: "classic" as const, label: "Classic", icon: "🎩", description: "Prefers timeless, traditional cuts" },
-    { key: "experimental" as const, label: "Experimental", icon: "🚀", description: "Open to bold, new styles" },
-    { key: "shortStyles" as const, label: "Short Styles", icon: "✂️", description: "Prefers shorter hair lengths" },
-    { key: "naturalFinish" as const, label: "Natural Finish", icon: "🌿", description: "Likes matte, natural looks" },
+    { key: "minimalist" as const, label: "Minimalist", icon: Sparkles, description: "Prefers clean, simple styles" },
+    { key: "lowMaintenance" as const, label: "Low Maintenance", icon: Clock, description: "Values easy, quick styling" },
+    { key: "textured" as const, label: "Textured", icon: Layers, description: "Enjoys natural, layered looks" },
+    { key: "classic" as const, label: "Classic", icon: Crown, description: "Prefers timeless, traditional cuts" },
+    { key: "experimental" as const, label: "Experimental", icon: Zap, description: "Open to bold, new styles" },
+    { key: "shortStyles" as const, label: "Short Styles", icon: Scissors, description: "Prefers shorter hair lengths" },
+    { key: "naturalFinish" as const, label: "Natural Finish", icon: Leaf, description: "Likes matte, natural looks" },
   ];
 
   return (
@@ -195,72 +196,75 @@ export default function StyleDNAPage() {
       <Navbar />
       <MobileBookBar />
       <main className="min-h-screen pb-24 lg:pb-0">
-        <section className="pt-32 pb-16 px-4">
-          <div className="max-w-4xl mx-auto">
+        <section className="px-4 pb-16 pt-32">
+          <div className="mx-auto max-w-4xl">
             {/* Header */}
-            <FadeIn className="flex items-center justify-between mb-8">
-              <div>
+            <FadeIn className="mb-8 flex flex-wrap items-center justify-between gap-4">
+              <div className="min-w-0">
                 <div className="flex items-center gap-2 mb-2">
-                  <TrendingUp className="w-5 h-5 text-[#c5a880]" />
-                  <span className="text-[#c5a880] text-xs font-semibold tracking-[0.25em] uppercase">
+                  <TrendingUp className="w-5 h-5 text-[#ff5263]" aria-hidden="true" />
+                  <span className="text-[#ff5263] text-xs font-semibold tracking-[0.25em] uppercase">
                     Your Style Profile
                   </span>
                 </div>
-                <h1 className="text-4xl font-bold text-white" style={{ fontFamily: "var(--font-display)" }}>
+                <h1 className="text-4xl font-bold text-white font-display">
                   Style DNA
                 </h1>
                 <p className="text-[#78716c] text-sm mt-2">
-                  Your unique style preferences learned from your haircut history
+                  Your unique style preferences learned from your Hair Passport
                 </p>
               </div>
-              {styleDNA && !isEditing && (
-                <div className="flex gap-2">
-                  <button
-                    onClick={handleRecompute}
-                    disabled={isComputing}
-                    className="flex items-center gap-2 border border-[#2e2b26] text-[#e0d8cd] px-4 py-2 rounded-lg font-medium hover:border-[#c5a880] transition-colors disabled:opacity-50"
-                  >
-                    {isComputing ? (
-                      <>
-                        <div className="w-4 h-4 border-2 border-[#c5a880] border-t-transparent rounded-full animate-spin" />
-                        Computing...
-                      </>
-                    ) : (
-                      <>
-                        <RefreshCw className="w-4 h-4" /> Recompute
-                      </>
-                    )}
-                  </button>
-                  <button
-                    onClick={() => setIsEditing(true)}
-                    className="flex items-center gap-2 bg-[#c5a880] text-[#141312] px-4 py-2 rounded-lg font-semibold text-sm hover:bg-[#d4b898] transition-colors"
-                  >
-                    <Edit className="w-4 h-4" /> Edit
-                  </button>
-                </div>
-              )}
+              <div className="flex flex-wrap gap-2">
+                <Link
+                  href="/passport"
+                  className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-[#2e2b26] px-4 py-2 text-sm font-medium text-[#e0d8cd] transition-colors hover:border-[#d7192d]"
+                >
+                  <Shield className="h-4 w-4 text-[#ff5263]" aria-hidden="true" /> Hair Passport
+                </Link>
+                {styleDNA && !isEditing && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => void handleRecompute()}
+                      disabled={isComputing}
+                      aria-busy={isComputing}
+                      className="flex min-h-11 items-center gap-2 rounded-lg border border-[#2e2b26] px-4 py-2 font-medium text-[#e0d8cd] transition-colors hover:border-[#d7192d] disabled:opacity-50"
+                    >
+                      {isComputing ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" /> : <RefreshCw className="h-4 w-4" aria-hidden="true" />}
+                      {isComputing ? "Recomputing…" : "Recompute"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setIsEditing(true)}
+                      className="flex min-h-11 items-center gap-2 rounded-lg bg-[#d7192d] px-4 py-2 text-sm font-semibold text-[#141312] transition-colors hover:bg-[#a30e21]"
+                    >
+                      <Edit className="h-4 w-4" aria-hidden="true" /> Edit
+                    </button>
+                  </>
+                )}
+              </div>
             </FadeIn>
 
             {error && (
-              <div className="mb-6 bg-red-900/20 border border-red-800/50 text-red-200 px-4 py-3 rounded-lg">
+              <div role="alert" className="mb-6 rounded-lg border border-red-800/50 bg-red-900/20 px-4 py-3 text-red-200">
                 {error}
               </div>
             )}
 
             {isEditing ? (
               <FadeIn>
-                <div className="glass-card rounded-2xl p-6 lg:p-8">
-                  <h2 className="text-xl font-bold text-white mb-6">Customize Your Style DNA</h2>
+                <div className="glass-card rounded-lg p-6 lg:p-8">
+                  <h2 className="mb-6 text-xl font-bold text-white">Customize Your Style DNA</h2>
 
                   <div className="space-y-6">
                     {traits.map((trait) => (
                       <div key={trait.key}>
                         <div className="flex items-center justify-between mb-2">
                           <div className="flex items-center gap-2">
-                            <span className="text-xl">{trait.icon}</span>
-                            <span className="text-white font-semibold">{trait.label}</span>
+                            <trait.icon className="h-5 w-5 text-[#ff5263]" aria-hidden="true" />
+                            <span className="font-semibold text-white">{trait.label}</span>
                           </div>
-                          <span className="text-[#c5a880] font-bold">{formData[trait.key]}%</span>
+                          <span className="font-bold text-[#ff5263]">{formData[trait.key]}%</span>
                         </div>
                         <label htmlFor={`dna-${trait.key}`} className="sr-only">{trait.label} preference</label>
                         <input
@@ -271,43 +275,39 @@ export default function StyleDNAPage() {
                           value={formData[trait.key]}
                           onChange={(e) => setFormData({ ...formData, [trait.key]: Number(e.target.value) })}
                           aria-valuetext={`${formData[trait.key]} percent`}
-                          className="w-full h-2 bg-[#2e2b26] rounded-lg appearance-none cursor-pointer accent-[#c5a880]"
+                          aria-describedby={`dna-${trait.key}-help`}
+                          className="h-2 w-full cursor-pointer appearance-none rounded-lg bg-[#2e2b26] accent-[#d7192d]"
                         />
-                        <p className="text-[#78716c] text-xs mt-1">{trait.description}</p>
+                        <p id={`dna-${trait.key}-help`} className="mt-1 text-xs text-[#78716c]">{trait.description}</p>
                       </div>
                     ))}
                   </div>
 
-                  <div className="flex gap-3 mt-8">
+                  <div className="mt-8 flex flex-col gap-3 sm:flex-row">
                     <button
-                      onClick={handleSave}
+                      type="button"
+                      onClick={() => void handleSave()}
                       disabled={isSaving}
-                      className="flex items-center gap-2 bg-[#c5a880] text-[#141312] px-6 py-3 rounded-lg font-semibold hover:bg-[#d4b898] transition-colors disabled:opacity-50"
+                      aria-busy={isSaving}
+                      className="flex min-h-11 items-center gap-2 rounded-lg bg-[#d7192d] px-6 py-3 font-semibold text-[#141312] transition-colors hover:bg-[#a30e21] disabled:opacity-50"
                     >
-                      {isSaving ? (
-                        <>
-                          <div className="w-4 h-4 border-2 border-[#141312] border-t-transparent rounded-full animate-spin" />
-                          Saving...
-                        </>
-                      ) : (
-                        <>
-                          <Save className="w-4 h-4" /> Save Style DNA
-                        </>
-                      )}
+                      {isSaving ? <><LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" /> Saving…</> : <><Save className="h-4 w-4" aria-hidden="true" /> Save Style DNA</>}
                     </button>
                     <button
+                      type="button"
+                      disabled={isSaving}
                       onClick={() => setIsEditing(false)}
-                      className="flex items-center gap-2 border border-[#2e2b26] text-[#e0d8cd] px-6 py-3 rounded-lg font-medium hover:border-[#c5a880] transition-colors"
+                      className="flex min-h-11 items-center gap-2 rounded-lg border border-[#2e2b26] px-6 py-3 font-medium text-[#e0d8cd] transition-colors hover:border-[#d7192d] disabled:opacity-50"
                     >
-                      <X className="w-4 h-4" /> Cancel
+                      <X className="h-4 w-4" aria-hidden="true" /> Cancel
                     </button>
                   </div>
                 </div>
               </FadeIn>
             ) : styleDNA ? (
               <FadeIn>
-                <div className="glass-card rounded-2xl p-6 lg:p-8 border border-[#c5a880]/30">
-                  <div className="mb-6 pb-6 border-b border-[#2e2b26]">
+                <div className="glass-card rounded-lg border border-[#d7192d]/30 p-6 lg:p-8">
+                  <div className="mb-6 border-b border-[#2e2b26] pb-6">
                     <p className="text-[#78716c] text-sm">Last computed</p>
                     <p className="text-white font-semibold">
                       {new Date(styleDNA.computedAt).toLocaleDateString()}
@@ -326,9 +326,9 @@ export default function StyleDNAPage() {
                           initial={{ opacity: 0, y: 20 }}
                           animate={{ opacity: 1, y: 0 }}
                           transition={{ delay: traits.indexOf(trait) * 0.05 }}
-                          className={`relative p-5 rounded-xl border ${
+                          className={`relative rounded-lg border p-5 ${
                             isHigh
-                              ? "bg-[#c5a880]/10 border-[#c5a880]/30"
+                              ? "bg-[#d7192d]/10 border-[#d7192d]/30"
                               : isLow
                               ? "bg-[#2e2b26]/30 border-[#2e2b26]"
                               : "bg-[#141312] border-[#2e2b26]"
@@ -336,14 +336,13 @@ export default function StyleDNAPage() {
                         >
                           <div className="flex items-center justify-between mb-3">
                             <div className="flex items-center gap-2">
-                              <span className="text-xl">{trait.icon}</span>
-                              <span className="text-white font-semibold">{trait.label}</span>
+                              <trait.icon className="h-5 w-5 text-[#ff5263]" aria-hidden="true" />
+                              <span className="font-semibold text-white">{trait.label}</span>
                             </div>
                             <span
                               className={`text-2xl font-bold ${
-                                isHigh ? "text-[#c5a880]" : isLow ? "text-[#78716c]" : "text-white"
-                              }`}
-                              style={{ fontFamily: "var(--font-display)" }}
+                                isHigh ? "text-[#ff5263]" : isLow ? "text-[#78716c]" : "text-white"
+                              } font-display`}
                             >
                               {score}%
                             </span>
@@ -355,17 +354,17 @@ export default function StyleDNAPage() {
                               transition={{ duration: 1, delay: 0.3 }}
                               className={`h-full rounded-full ${
                                 isHigh
-                                  ? "bg-gradient-to-r from-[#c5a880] to-[#d4b898]"
+                                  ? "bg-[#d7192d]"
                                   : isLow
                                   ? "bg-[#2e2b26]"
-                                  : "bg-gradient-to-r from-[#2e2b26] to-[#3d3a36]"
+                                  : "bg-[#51483e]"
                               }`}
                             />
                           </div>
                           <p className="text-[#78716c] text-xs">{trait.description}</p>
                           {isHigh && (
                             <div className="absolute top-2 right-2">
-                              <Zap className="w-4 h-4 text-[#c5a880]" />
+                              <Zap className="h-4 w-4 text-[#ff5263]" aria-hidden="true" />
                             </div>
                           )}
                         </motion.div>
@@ -373,47 +372,41 @@ export default function StyleDNAPage() {
                     })}
                   </div>
 
-                  <div className="flex gap-3">
+                  <div className="flex flex-wrap gap-3">
                     <button
+                      type="button"
                       onClick={() => setIsEditing(true)}
-                      className="flex items-center gap-2 bg-[#c5a880] text-[#141312] px-5 py-2.5 rounded-lg font-semibold text-sm hover:bg-[#d4b898] transition-colors"
+                      className="flex min-h-11 items-center gap-2 rounded-lg bg-[#d7192d] px-5 py-2.5 text-sm font-semibold text-[#141312] transition-colors hover:bg-[#a30e21]"
                     >
-                      <Edit className="w-4 h-4" /> Adjust Preferences
+                      <Edit className="h-4 w-4" aria-hidden="true" /> Adjust Preferences
                     </button>
                     <button
                       type="button"
                       onClick={() => setResetOpen(true)}
                       disabled={isComputing}
-                      className="flex min-h-11 items-center gap-2 border border-[#2e2b26] text-[#e0d8cd] px-5 py-2.5 rounded-lg font-medium hover:border-red-400 hover:text-red-300 transition-colors disabled:opacity-50"
+                      className="flex min-h-11 items-center gap-2 rounded-lg border border-[#2e2b26] px-5 py-2.5 font-medium text-[#e0d8cd] transition-colors hover:border-red-400 hover:text-red-300 disabled:opacity-50"
                     >
-                      <RefreshCw className="w-4 h-4" /> Reset Profile
+                      <RefreshCw className="h-4 w-4" aria-hidden="true" /> Reset Profile
                     </button>
                   </div>
                 </div>
               </FadeIn>
             ) : (
               <FadeIn>
-                <div className="glass-card rounded-2xl p-8 text-center">
-                  <Sparkles className="w-16 h-16 text-[#c5a880] mx-auto mb-4" />
+                <div className="glass-card rounded-lg p-8 text-center">
+                  <Sparkles className="mx-auto mb-4 h-16 w-16 text-[#ff5263]" aria-hidden="true" />
                   <h2 className="text-2xl font-bold text-white mb-3">Discover Your Style DNA</h2>
                   <p className="text-[#78716c] mb-6 max-w-md mx-auto">
-                    Your Style DNA is computed from your haircut history, preferences, and choices. It helps us recommend styles that truly fit you.
+                    Your Style DNA is computed from your Hair Passport, preferences, and choices. It helps us recommend styles that truly fit you.
                   </p>
                   <button
-                    onClick={handleRecompute}
+                    type="button"
+                    onClick={() => void handleRecompute()}
                     disabled={isComputing}
-                    className="flex items-center gap-2 bg-[#c5a880] text-[#141312] px-6 py-3 rounded-lg font-semibold hover:bg-[#d4b898] transition-colors mx-auto disabled:opacity-50"
+                    aria-busy={isComputing}
+                    className="mx-auto flex min-h-11 items-center gap-2 rounded-lg bg-[#d7192d] px-6 py-3 font-semibold text-[#141312] transition-colors hover:bg-[#a30e21] disabled:opacity-50"
                   >
-                    {isComputing ? (
-                      <>
-                        <div className="w-4 h-4 border-2 border-[#141312] border-t-transparent rounded-full animate-spin" />
-                        Computing...
-                      </>
-                    ) : (
-                      <>
-                        <Zap className="w-4 h-4" /> Compute My Style DNA
-                      </>
-                    )}
+                    {isComputing ? <><LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" /> Computing…</> : <><Zap className="h-4 w-4" aria-hidden="true" /> Compute My Style DNA</>}
                   </button>
                 </div>
               </FadeIn>
@@ -426,21 +419,22 @@ export default function StyleDNAPage() {
         isOpen={resetOpen}
         onClose={() => setResetOpen(false)}
         title="Reset your Style DNA?"
-        description="This removes your saved preferences. You can recompute them later from your visit history."
+        description="This removes your saved preferences. You can recompute them later from your Hair Passport."
       >
         <div className="flex flex-col gap-3 sm:flex-row sm:justify-end">
           <button
             type="button"
             onClick={() => setResetOpen(false)}
-            className="min-h-11 rounded-xl border border-[#2e2b26] px-5 py-2.5 text-sm font-medium text-[#e0d8cd] hover:border-[#c5a880]"
+            className="min-h-11 rounded-xl border border-[#2e2b26] px-5 py-2.5 text-sm font-medium text-[#e0d8cd] hover:border-[#d7192d]"
           >
             Cancel
           </button>
           <button
             type="button"
-            onClick={handleReset}
+            onClick={() => void handleReset()}
             disabled={isComputing}
-            className="min-h-11 rounded-xl bg-red-500/15 px-5 py-2.5 text-sm font-semibold text-red-300 hover:bg-red-500/25 disabled:opacity-50"
+            aria-busy={isComputing}
+            className="min-h-11 rounded-lg bg-red-500/15 px-5 py-2.5 text-sm font-semibold text-red-300 hover:bg-red-500/25 disabled:opacity-50"
           >
             {isComputing ? "Resetting..." : "Reset profile"}
           </button>

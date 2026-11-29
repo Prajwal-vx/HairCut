@@ -1,10 +1,11 @@
-import { withDatabaseRoute, readDatabase, writeDatabase } from "@/lib/db";
+import { withDatabaseRoute, withReadDatabaseRoute, readDatabase, writeDatabase } from "@/lib/db";
 import { NextResponse } from "next/server";
 import { validateOrigin } from "@/lib/auth";
 import { canManageSalon, getRequestIdentity } from "@/lib/request-auth";
 import { Appointment, LoyaltyTransaction } from "@/lib/types";
 import { createId } from "@/lib/ids";
 import { VALID_APPOINTMENT_STATUSES, VALID_TIME_SLOTS } from "@/constants/salon";
+import { getSalonDateString } from "@/lib/salon-dates";
 
 const holdsTimeSlot = (status: string) => status === "pending" || status === "upcoming";
 
@@ -18,11 +19,14 @@ async function getHandler(req: Request) {
     appointments = appointments.filter((a) => a.userId === identity.user.id);
   }
 
-  // Enrich with stylist and service names
+  // Build lookup maps once instead of scanning each collection per appointment.
+  const stylistById = new Map(db.stylists.map((s) => [s.id, s]));
+  const serviceById = new Map(db.services.map((s) => [s.id, s]));
+  const userById = new Map(db.users.map((u) => [u.id, u]));
   const enriched = appointments.map((a) => {
-    const stylist = db.stylists.find((s) => s.id === a.stylistId);
-    const service = db.services.find((s) => s.id === a.serviceId);
-    const user = db.users.find((u) => u.id === a.userId);
+    const stylist = stylistById.get(a.stylistId);
+    const service = serviceById.get(a.serviceId);
+    const user = userById.get(a.userId);
     return { ...a, stylistName: stylist?.name, serviceName: service?.name, userName: user?.fullName };
   });
 
@@ -39,16 +43,32 @@ async function postHandler(req: Request) {
   if (!identity) return NextResponse.json({ error: "Please log in to book an appointment." }, { status: 401 });
   const userId = identity.user.id;
 
-  const { stylistId, serviceId, visitDate, timeSlot, notes } = await req.json();
-  if (!stylistId || !serviceId || !visitDate || !timeSlot) {
+  if (Number(req.headers.get("content-length") || 0) > 8192) {
+    return NextResponse.json({ error: "Request is too large." }, { status: 413 });
+  }
+
+  let body: unknown;
+  try {
+    body = await req.json();
+  } catch {
+    return NextResponse.json({ error: "Invalid request." }, { status: 400 });
+  }
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
+    return NextResponse.json({ error: "Invalid request." }, { status: 400 });
+  }
+
+  const { stylistId, serviceId, visitDate, timeSlot, notes } = body as Record<string, unknown>;
+  if (typeof stylistId !== "string" || typeof serviceId !== "string" || typeof visitDate !== "string" || typeof timeSlot !== "string" || !stylistId || !serviceId || !visitDate || !timeSlot) {
     return NextResponse.json({ error: "Stylist, service, date, and time are required." }, { status: 400 });
   }
 
-  const parsedVisitDate = typeof visitDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(visitDate)
+  const parsedVisitDate = /^\d{4}-\d{2}-\d{2}$/.test(visitDate)
     ? new Date(`${visitDate}T00:00:00.000Z`)
     : null;
-  if (!parsedVisitDate || parsedVisitDate.toISOString().slice(0, 10) !== visitDate || visitDate <= new Date().toISOString().slice(0, 10)) {
-    return NextResponse.json({ error: "Appointments must be booked for a future date." }, { status: 400 });
+  const today = getSalonDateString();
+  const maxDate = getSalonDateString(180);
+  if (!parsedVisitDate || parsedVisitDate.toISOString().slice(0, 10) !== visitDate || visitDate <= today || visitDate > maxDate) {
+    return NextResponse.json({ error: "Appointments must be booked for a future date within the next 180 days." }, { status: 400 });
   }
   if (typeof timeSlot !== "string" || !VALID_TIME_SLOTS.has(timeSlot)) {
     return NextResponse.json({ error: "Please choose a valid salon time slot." }, { status: 400 });
@@ -69,7 +89,7 @@ async function postHandler(req: Request) {
       )
     );
     if (!availableStylist) {
-      return NextResponse.json({ error: "No stylist is available for that time. Please choose another slot." }, { status: 409 });
+      return NextResponse.json({ error: "No stylist is available for that time. Please choose another slot.", code: "SLOT_CONFLICT" }, { status: 409 });
     }
     assignedStylistId = availableStylist.id;
   }
@@ -82,7 +102,7 @@ async function postHandler(req: Request) {
     (a) => a.stylistId === assignedStylistId && a.visitDate === visitDate && a.timeSlot === timeSlot && holdsTimeSlot(a.status)
   );
   if (conflict) {
-    return NextResponse.json({ error: "This time slot is already booked. Please choose another." }, { status: 409 });
+    return NextResponse.json({ error: "This time slot is already booked. Please choose another.", code: "SLOT_CONFLICT" }, { status: 409 });
   }
 
   const newApt: Appointment = {
@@ -156,6 +176,9 @@ async function patchHandler(req: Request) {
   const db = readDatabase();
   const aptIndex = db.appointments.findIndex((a) => a.id === appointmentId);
   if (aptIndex === -1) return NextResponse.json({ error: "Appointment not found." }, { status: 404 });
+  if (Number(req.headers.get("content-length") || 0) > 4096) {
+    return NextResponse.json({ error: "Request is too large." }, { status: 413 });
+  }
 
   const apt = db.appointments[aptIndex];
   const isStaffOrOwner = canManageSalon(identity);
@@ -260,7 +283,7 @@ async function patchHandler(req: Request) {
   return NextResponse.json({ success: true, appointment: db.appointments[aptIndex] });
 }
 
-export const GET = withDatabaseRoute(getHandler);
+export const GET = withReadDatabaseRoute(getHandler);
 
 export const POST = withDatabaseRoute(postHandler);
 

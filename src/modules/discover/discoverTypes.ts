@@ -21,6 +21,7 @@ export interface StyleRecommendation {
   label: string;
   name: string;
   fitScore: number;
+  faceShapeMatch: boolean;
   whyItWorks: string[];
   maintenanceLevel: "Low" | "Medium" | "High";
   image: string;

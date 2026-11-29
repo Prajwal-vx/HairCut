@@ -34,7 +34,7 @@ export function DiscoverStepPhoto({
         <button
           type="button"
           onClick={() => fileInputRef.current?.click()}
-          className="relative flex flex-col items-center justify-center gap-3 p-8 rounded-xl border-2 border-dashed border-[#2e2b26] hover:border-[#c5a880] bg-[#1a1816]/40 hover:bg-[#c5a880]/5 transition-all duration-200 group"
+          className="relative flex flex-col items-center justify-center gap-3 p-8 rounded-xl border-2 border-dashed border-[#2e2b26] hover:border-[#d7192d] bg-[#1a1816]/40 hover:bg-[#d7192d]/5 transition-all duration-200 group"
         >
           {photoUrl ? (
             <>
@@ -42,14 +42,18 @@ export function DiscoverStepPhoto({
               <img
                 src={photoUrl}
                 alt="Uploaded preview"
-                className="w-24 h-24 rounded-full object-cover border-2 border-[#c5a880]"
+                width={96}
+                height={96}
+                loading="lazy"
+                decoding="async"
+                className="w-24 h-24 rounded-full object-cover border-2 border-[#d7192d]"
               />
-              <span className="text-sm text-[#c5a880] font-medium">Change photo</span>
+              <span className="text-sm text-[#ff5263] font-medium">Change photo</span>
             </>
           ) : (
             <>
-              <div className="w-14 h-14 rounded-full bg-[#c5a880]/10 border border-[#c5a880]/30 flex items-center justify-center group-hover:scale-105 transition-transform">
-                <Camera className="w-6 h-6 text-[#c5a880]" />
+              <div className="w-14 h-14 rounded-full bg-[#d7192d]/10 border border-[#d7192d]/30 flex items-center justify-center group-hover:scale-105 transition-transform">
+                <Camera className="w-6 h-6 text-[#ff5263]" />
               </div>
               <div className="text-center">
                 <p className="text-sm font-semibold text-white">Upload a photo</p>
@@ -86,7 +90,7 @@ export function DiscoverStepPhoto({
 
       {/* Privacy note */}
       <div className="flex items-center gap-2 text-xs text-[#6e665e] bg-[#1a1816] border border-[#2e2b26] rounded-lg px-4 py-3">
-        <Shield className="w-4 h-4 text-[#c5a880] shrink-0" />
+        <Shield className="w-4 h-4 text-[#ff5263] shrink-0" />
         <span>Your photo stays on your device — it is never uploaded to our servers.</span>
       </div>
 
@@ -95,7 +99,7 @@ export function DiscoverStepPhoto({
           <button
             type="button"
             onClick={onContinue}
-            className="inline-flex min-h-11 items-center gap-2 px-6 py-3 rounded-xl bg-[#c5a880] text-[#0d0c0b] font-semibold text-sm hover:bg-[#d4b898] transition-colors shadow-lg shadow-[#c5a880]/20"
+            className="inline-flex min-h-11 items-center gap-2 px-6 py-3 rounded-xl bg-[#d7192d] text-[#0d0c0b] font-semibold text-sm hover:bg-[#a30e21] transition-colors shadow-lg shadow-[#d7192d]/20"
           >
             Continue <ArrowRight className="w-4 h-4" />
           </button>

@@ -58,7 +58,8 @@ export default function ClientProviders({ children }: { children: React.ReactNod
                 main.id = "main-content";
                 main.tabIndex = -1;
                 main.focus({ preventScroll: true });
-                main.scrollIntoView({ behavior: "smooth", block: "start" });
+                const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+                main.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
               }}>Skip to content</a>
               <SiteUtilities />
               <div>

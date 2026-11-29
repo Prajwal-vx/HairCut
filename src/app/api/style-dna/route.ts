@@ -1,4 +1,4 @@
-import { withDatabaseRoute, readDatabase, writeDatabase } from "@/lib/db";
+import { withDatabaseRoute, withReadDatabaseRoute, readDatabase, writeDatabase } from "@/lib/db";
 import { NextResponse } from "next/server";
 import { validateOrigin } from "@/lib/auth";
 import { getRequestIdentity } from "@/lib/request-auth";
@@ -89,23 +89,18 @@ async function getHandler(req: Request) {
 
   const styleDNA = db.styleDNA.find((s) => s.userId === identity.user.id);
   if (!styleDNA) {
-    // Try to compute from existing data
     const hairPassport = db.hairPassports?.find((p) => p.userId === identity.user.id);
     const computed = computeStyleDNA(hairPassport);
     const now = new Date().toISOString();
-
-    const newStyleDNA: StyleDNA = {
-      id: createId("dna"),
-      userId: identity.user.id,
-      ...computed,
-      computedAt: now,
-      updatedAt: now,
-    };
-
-    db.styleDNA.push(newStyleDNA);
-    writeDatabase(db);
-
-    return NextResponse.json({ styleDNA: newStyleDNA });
+    return NextResponse.json({
+      styleDNA: {
+        id: "computed",
+        userId: identity.user.id,
+        ...computed,
+        computedAt: now,
+        updatedAt: now,
+      },
+    });
   }
 
   return NextResponse.json({ styleDNA });
@@ -127,11 +122,17 @@ async function postHandler(req: Request) {
     return NextResponse.json({ error: "Style DNA already exists. Use PATCH to update." }, { status: 409 });
   }
 
+  if (Number(req.headers.get("content-length") || 0) > 8192) {
+    return NextResponse.json({ error: "Request is too large." }, { status: 413 });
+  }
   let body: Record<string, unknown>;
   try {
     body = await req.json();
   } catch {
     return NextResponse.json({ error: "Invalid JSON body." }, { status: 400 });
+  }
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
+    return NextResponse.json({ error: "Invalid request body." }, { status: 400 });
   }
 
   const validationError = validateStyleDNAFields(body);
@@ -166,17 +167,39 @@ async function patchHandler(req: Request) {
   const identity = await getRequestIdentity(req);
   if (!identity) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
+  if (Number(req.headers.get("content-length") || 0) > 8192) {
+    return NextResponse.json({ error: "Request is too large." }, { status: 413 });
+  }
   let body: Record<string, unknown>;
   try {
     body = await req.json();
   } catch {
     return NextResponse.json({ error: "Invalid JSON body." }, { status: 400 });
   }
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
+    return NextResponse.json({ error: "Invalid request body." }, { status: 400 });
+  }
 
   const db = readDatabase();
   if (!db.styleDNA) db.styleDNA = [];
 
   const idx = db.styleDNA.findIndex((s) => s.userId === identity.user.id);
+
+  if (body.recompute === true) {
+    const hairPassport = db.hairPassports?.find((p) => p.userId === identity.user.id);
+    const computed = computeStyleDNA(hairPassport);
+    const now = new Date().toISOString();
+    const saved: StyleDNA = idx === -1
+      ? { id: createId("dna"), userId: identity.user.id, ...computed, computedAt: now, updatedAt: now }
+      : { ...db.styleDNA[idx], ...computed, computedAt: now, updatedAt: now };
+
+    if (idx === -1) db.styleDNA.push(saved);
+    else db.styleDNA[idx] = saved;
+    writeDatabase(db);
+
+    return NextResponse.json({ success: true, styleDNA: saved });
+  }
+
   if (idx === -1) {
     return NextResponse.json({ error: "No Style DNA found. Please create one first." }, { status: 404 });
   }
@@ -227,7 +250,7 @@ async function deleteHandler(req: Request) {
   return NextResponse.json({ success: true });
 }
 
-export const GET = withDatabaseRoute(getHandler);
+export const GET = withReadDatabaseRoute(getHandler);
 
 export const POST = withDatabaseRoute(postHandler);
 

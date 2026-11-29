@@ -26,7 +26,7 @@ export function DiscoverStepLifestyle({
             How much daily styling time do you have?
           </h2>
         </div>
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3" role="radiogroup" aria-label="Daily styling time">
           {(
             [
               { id: "under5", icon: "⚡", label: "Under 5 min", description: "Wash & go" },
@@ -55,7 +55,7 @@ export function DiscoverStepLifestyle({
             How often do you get a haircut?
           </h2>
         </div>
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3" role="radiogroup" aria-label="Haircut frequency">
           {(
             [
               { id: "biweekly", icon: "📅", label: "Every 2 weeks", description: "High upkeep" },
@@ -84,7 +84,7 @@ export function DiscoverStepLifestyle({
             What matters most to you?
           </h2>
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3" role="radiogroup" aria-label="Style priority">
           {(
             [
               {
@@ -137,7 +137,7 @@ export function DiscoverStepLifestyle({
         <button
           type="button"
           onClick={onNext}
-          className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#c5a880] text-[#0d0c0b] font-semibold text-sm hover:bg-[#d4b898] transition-colors shadow-lg shadow-[#c5a880]/20"
+          className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#d7192d] text-[#0d0c0b] font-semibold text-sm hover:bg-[#a30e21] transition-colors shadow-lg shadow-[#d7192d]/20"
         >
           Next <ArrowRight className="w-4 h-4" />
         </button>

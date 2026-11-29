@@ -3,13 +3,19 @@
 import React, { createContext, useContext, useEffect, useState, useCallback, useRef } from "react";
 import { useSession, signOut } from "next-auth/react";
 import { authService, RegisterPayload } from "@/services/authService";
+import { ClientApiError } from "@/services/apiClient";
 import type { AuthSessionUser } from "@/types";
+
+/** Only an explicit 401/200-with-null proves the user is signed out. */
+function isDefinitelySignedOut(error: unknown): boolean {
+  return error instanceof ClientApiError && error.status === 401;
+}
 
 interface AuthContextType {
   user: AuthSessionUser | null;
   loading: boolean;
-  login: (identifier: string, password: string) => Promise<{ success: boolean; error?: string }>;
-  register: (data: RegisterPayload) => Promise<{ success: boolean; error?: string }>;
+  login: (identifier: string, password: string) => Promise<{ success: boolean; user?: AuthSessionUser | null; error?: string }>;
+  register: (data: RegisterPayload) => Promise<{ success: boolean; user?: AuthSessionUser | null; error?: string }>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
 }
@@ -27,8 +33,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     try {
       const data = await authService.getMe();
       if (authRevision.current === revision) setUser(data.user || null);
-    } catch {
-      if (authRevision.current === revision) setUser(null);
+    } catch (error) {
+      // Network failures and 503s are transient: keep the last known user.
+      if (authRevision.current === revision && isDefinitelySignedOut(error)) setUser(null);
     } finally {
       if (authRevision.current === revision) setIsAuthLoading(false);
     }
@@ -48,8 +55,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           setUser(data.user || null);
         }
       })
-      .catch(() => {
-        if (!isCancelled && authRevision.current === revision) {
+      .catch((error) => {
+        if (!isCancelled && authRevision.current === revision && isDefinitelySignedOut(error)) {
           setUser(null);
         }
       })
@@ -74,7 +81,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         return { success: false, error: data.error || "Login failed" };
       }
       if (authRevision.current === revision) setUser(data.user ?? null);
-      return { success: true };
+      return { success: true, user: data.user };
     } catch (err) {
       const message = err instanceof Error ? err.message : "Invalid credentials";
       return { success: false, error: message };
@@ -89,7 +96,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         return { success: false, error: data.error || "Registration failed" };
       }
       if (authRevision.current === revision) setUser(data.user ?? null);
-      return { success: true };
+      return { success: true, user: data.user };
     } catch (err) {
       const message = err instanceof Error ? err.message : "Registration failed";
       return { success: false, error: message };

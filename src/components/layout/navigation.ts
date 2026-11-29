@@ -19,6 +19,7 @@ import {
   Flame,
   Crown,
   LogIn,
+  Compass,
 } from "lucide-react";
 
 /**
@@ -35,6 +36,7 @@ export interface AppNavLink {
 
 export const mainNavLinks: AppNavLink[] = [
   { href: "/", label: "Home", shortLabel: "Home", icon: Home },
+  { href: "/explore", label: "Explore", shortLabel: "Explore", icon: Compass },
   { href: "/services", label: "Services", shortLabel: "Services", icon: Scissors },
   { href: "/consultation", label: "Style Diagnostic", shortLabel: "Diagnostic", icon: Sparkles },
   { href: "/stylists", label: "Stylists", shortLabel: "Stylists", icon: Users },
@@ -43,12 +45,18 @@ export const mainNavLinks: AppNavLink[] = [
   { href: "/contact", label: "Contact", shortLabel: "Contact", icon: MessageCircle },
 ];
 
+function navLink(href: string): AppNavLink {
+  const link = mainNavLinks.find((item) => item.href === href);
+  if (!link) throw new Error(`Missing navigation link: ${href}`);
+  return link;
+}
+
 /** The five primary destinations shown in the fixed mobile tab bar. */
 export const mobileNavLinks: AppNavLink[] = [
-  mainNavLinks[0],
-  mainNavLinks[1],
+  navLink("/"),
+  navLink("/services"),
   { href: "/book", label: "Book an appointment", shortLabel: "Book", icon: PlusCircle },
-  mainNavLinks[4],
+  navLink("/gallery"),
   { href: "/dashboard", label: "My account", shortLabel: "Account", icon: UserCircle },
 ];
 

@@ -4,13 +4,14 @@ import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import Image from "next/image";
 import { Clock, Scissors, Search } from "lucide-react";
-import Navbar from "@/components/layout/Navbar";
-import Footer from "@/components/layout/Footer";
-import MobileBookBar from "@/components/layout/MobileBookBar";
+import PublicPageChrome from "@/components/layout/PublicPageChrome";
 import { FadeIn } from "@/components/motion/FadeIn";
 import { formatCurrency } from "@/lib/utils";
+import { blurPlaceholder } from "@/lib/images";
 import { salonService } from "@/services/salonService";
 import type { Service, ServiceCategory } from "@/lib/types";
+import { LoadingGrid } from "@/components/ui/LoadingGrid";
+import { PageHeader } from "@/components/ui/PageHeader";
 
 const categories: (ServiceCategory | "All")[] = ["All", "Short Cuts", "Long Cuts", "Color", "Styling", "Beard Trim", "Treatments"];
 
@@ -50,27 +51,15 @@ export default function ServicesPage() {
   });
 
   return (
-    <>
-      <Navbar />
-      <MobileBookBar />
+    <PublicPageChrome>
       <main className="min-h-screen pb-24 lg:pb-0">
-        {/* Hero */}
-        <section className="relative pt-32 pb-20 px-4 overflow-hidden">
-          <div className="absolute inset-0 bg-gradient-to-b from-[#1a1816] to-[#0d0c0b]" />
-          <div className="relative z-10 max-w-4xl mx-auto text-center">
-            <FadeIn>
-              <span className="text-[#c5a880] text-xs font-semibold tracking-[0.25em] uppercase">What We Offer</span>
-              <h1 className="text-5xl sm:text-6xl font-bold text-white mt-4 mb-6" style={{ fontFamily: "var(--font-display)" }}>
-                Services & Pricing
-              </h1>
-              <p className="text-[#b7aa9c] text-lg max-w-xl mx-auto">
-                Six carefully curated service categories, all priced transparently. No surprises - just great hair.
-              </p>
-            </FadeIn>
-          </div>
-        </section>
+        <PageHeader
+          eyebrow="What We Offer"
+          title="Services & Pricing"
+          description="Explore our complete menu with clear durations and transparent pricing before you book."
+        />
 
-        <section className="max-w-7xl mx-auto px-4 pb-24">
+        <section id="pricing" className="page-shell scroll-mt-24 pb-20 pt-14 sm:pb-24 sm:pt-16">
           {/* Search + Filter */}
           <FadeIn>
             <div className="flex flex-col sm:flex-row gap-4 mb-10">
@@ -83,7 +72,7 @@ export default function ServicesPage() {
                   placeholder="Search services..."
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  className="w-full bg-[#1a1816] border border-[#3d3932] rounded-xl py-3 pl-10 pr-4 text-[#f3efe6] placeholder:text-[#b7aa9c] focus:outline-none focus:border-[#c5a880] text-sm transition-colors"
+                  className="w-full min-h-11 rounded-lg border border-[#ded5c8] bg-white py-3 pl-10 pr-4 text-sm text-[#2c2823] placeholder:text-[#645b50] transition-colors focus:outline-none focus:border-[#b41429]"
                 />
               </div>
             </div>
@@ -95,8 +84,8 @@ export default function ServicesPage() {
                   onClick={() => setActiveCategory(cat)}
                   className={`flex min-h-11 items-center px-4 py-2 rounded-full text-sm font-medium border transition-all duration-200 ${
                     activeCategory === cat
-                      ? "bg-[#c5a880] border-[#c5a880] text-[#141312]"
-                      : "border-[#3d3932] text-[#b7aa9c] hover:border-[#c5a880] hover:text-[#dfc8a8]"
+                      ? "border-[#b41429] bg-[#b41429] text-white"
+                      : "border-[#ded5c8] text-[#645b50] hover:border-[#b41429] hover:text-[#b41429]"
                   }`}
                   aria-pressed={activeCategory === cat}
                 >
@@ -107,43 +96,38 @@ export default function ServicesPage() {
           </FadeIn>
 
           {loading ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-              {[...Array(6)].map((_, i) => (
-                <div key={i} aria-hidden="true" className="glass-card rounded-2xl h-[340px] animate-pulse" />
-              ))}
-            </div>
+            <LoadingGrid count={6} label="Loading salon services" />
           ) : loadError ? (
-            <div role="alert" className="rounded-2xl border border-[#6b493b] bg-[#211713] px-6 py-10 text-center">
-              <h2 className="text-lg font-semibold text-white">Services are temporarily unavailable</h2>
-              <p className="mt-2 text-sm text-[#d0c5b9]">Please try again. Your booking details have not been changed.</p>
-              <button type="button" onClick={() => setRetryCount((count) => count + 1)} className="mt-5 min-h-11 rounded-lg bg-[#c5a880] px-5 py-2.5 text-sm font-semibold text-[#141312] hover:bg-[#dfc8a8]">Try again</button>
+            <div role="alert" className="rounded-lg border border-[#ded5c8] bg-white px-6 py-10 text-center">
+              <h2 className="text-lg font-semibold text-[#2c2823]">Services are temporarily unavailable</h2>
+              <p className="mt-2 text-sm text-[#645b50]">Please try again. Your booking details have not been changed.</p>
+              <button type="button" onClick={() => setRetryCount((count) => count + 1)} className="mt-5 min-h-11 rounded-lg bg-[#b41429] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#8e1022]">Try again</button>
             </div>
           ) : (
             <AnimatePresence mode="popLayout">
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
                 {filtered.map((service, i) => (
                   <motion.div key={service.id} layout initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95 }} transition={{ delay: i * 0.06 }}>
-                    <div className="group glass-card glass-card-hover rounded-xl overflow-hidden h-full flex flex-col">
-                      <div className="relative h-48 overflow-hidden">
-                        <Image fill sizes="(max-width: 768px) 100vw, 33vw" src={service.image} alt={service.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
-                        <div className="absolute inset-0 bg-gradient-to-t from-[#0d0c0b] via-transparent to-transparent" />
+                    <div className="group flex h-full flex-col overflow-hidden rounded-lg border border-[#ded5c8] bg-white">
+                      <div className="relative aspect-[4/3] overflow-hidden sm:aspect-auto sm:h-48">
+                        <Image fill sizes="(max-width: 768px) 100vw, 33vw" src={service.image} alt={service.name} {...blurPlaceholder} className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
                         {service.popular && (
-                          <span className="absolute top-3 left-3 bg-[#c86d51] text-white text-[10px] px-2.5 py-1 rounded-full font-bold uppercase tracking-wide">Popular</span>
+                          <span className="absolute left-3 top-3 rounded-full bg-[#b41429] px-2.5 py-1 text-xs font-semibold uppercase tracking-wide text-white">Popular</span>
                         )}
-                        <span className="absolute top-3 right-3 bg-[#141312]/80 text-[#c5a880] text-xs px-2 py-1 rounded-full border border-[#c5a880]/30">{service.category}</span>
+                        <span className="absolute right-3 top-3 rounded-full border border-[#ded5c8] bg-white px-2.5 py-1 text-xs text-[#b41429]">{service.category}</span>
                       </div>
-                      <div className="p-6 flex-1 flex flex-col">
-                        <h3 className="text-white font-semibold text-base mb-2">{service.name}</h3>
-                        <p className="text-[#b7aa9c] text-sm leading-relaxed flex-1">{service.description}</p>
-                        <div className="flex items-center justify-between mt-5 pt-4 border-t border-[#2e2b26]">
+                      <div className="flex flex-1 flex-col p-5 sm:p-6">
+                        <h3 className="mb-2 text-base font-semibold text-[#2c2823]">{service.name}</h3>
+                        <p className="flex-1 text-sm leading-6 text-[#645b50]">{service.description}</p>
+                        <div className="mt-5 flex items-center justify-between gap-3 border-t border-[#ded5c8] pt-4">
                           <div>
-                            <p className="text-[#c5a880] font-bold text-lg">{formatCurrency(service.price)}</p>
-                            <div className="flex items-center gap-1 text-[#b7aa9c] text-xs mt-0.5">
-                              <Clock className="w-3 h-3" /> {service.durationMinutes} min
+                            <p className="text-lg font-bold text-[#b41429]">{formatCurrency(service.price)}</p>
+                            <div className="mt-0.5 flex items-center gap-1 text-xs text-[#645b50]">
+                              <Clock className="h-3 w-3" aria-hidden="true" /> {service.durationMinutes} min
                             </div>
                           </div>
-                          <Link href={`/book?service=${service.id}`} className="flex min-h-11 items-center gap-2 rounded-lg bg-[#c5a880] px-4 py-2 text-sm font-semibold text-[#141312] transition-colors hover:bg-[#d4b898]">
-                            Book <Scissors className="w-3.5 h-3.5" />
+                          <Link href={`/book?service=${service.id}`} className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-[#b41429] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#8e1022]">
+                            Book <Scissors className="h-3.5 w-3.5" aria-hidden="true" />
                           </Link>
                         </div>
                       </div>
@@ -154,11 +138,11 @@ export default function ServicesPage() {
             </AnimatePresence>
           )}
 
-          {!loading && filtered.length === 0 && (
-            <div className="text-center py-24">
-              <p className="text-[#f3efe6] text-lg">No services found{search ? ` for “${search}”` : ` in ${activeCategory}`}.</p>
-              <p className="mt-2 text-sm text-[#b7aa9c]">Try another search or show all categories.</p>
-              <button type="button" onClick={() => { setSearch(""); setActiveCategory("All"); }} className="mt-4 inline-flex min-h-11 items-center text-sm text-[#c5a880] hover:underline">Clear filters</button>
+          {!loading && !loadError && filtered.length === 0 && (
+            <div className="py-20 text-center">
+              <p className="text-lg text-[#2c2823]">No services found{search ? ` for “${search}”` : ` in ${activeCategory}`}.</p>
+              <p className="mt-2 text-sm text-[#645b50]">Try another search or show all categories.</p>
+              <button type="button" onClick={() => { setSearch(""); setActiveCategory("All"); }} className="mt-4 inline-flex min-h-11 items-center text-sm font-semibold text-[#b41429] hover:underline">Clear filters</button>
             </div>
           )}
           {/* Kept in the DOM so result-count changes are announced, including zero. */}
@@ -169,7 +153,6 @@ export default function ServicesPage() {
           )}
         </section>
       </main>
-      <Footer />
-    </>
+    </PublicPageChrome>
   );
 }

@@ -128,7 +128,7 @@ export function signToken(payload: SessionPayload): string {
   return jwt.sign(payload, getJwtSecret(), { expiresIn: "7d" });
 }
 
-export function verifyToken(token: string): SessionPayload | null {
+function verifyToken(token: string): SessionPayload | null {
   try {
     return jwt.verify(token, getJwtSecret()) as SessionPayload;
   } catch {

@@ -57,5 +57,3 @@ next-env.d.ts
 
 # production deployment secrets
 /.env.production
-
-.vercel

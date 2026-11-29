@@ -22,24 +22,15 @@ async function postHandler(req: Request) {
     return NextResponse.json({ error: "Invalid origin." }, { status: 403 });
   }
 
-  const result = runAutomaticRemindersJob();
-  return NextResponse.json({ success: true, result });
+  try {
+    const result = runAutomaticRemindersJob();
+    return NextResponse.json({ success: true, result });
+  } catch {
+    return NextResponse.json({ error: "Reminder job failed." }, { status: 500 });
+  }
 }
 
-async function getHandler(req: Request) {
-  if (!validateOrigin(req)) {
-    return NextResponse.json({ error: "Invalid origin." }, { status: 403 });
-  }
-
-  const identity = await getRequestIdentity(req);
-  if (!canManageSalon(identity)) {
-    return NextResponse.json({ error: "Staff or Owner access required." }, { status: 403 });
-  }
-  const result = runAutomaticRemindersJob();
-  return NextResponse.json({ success: true, result });
-}
-
-// The reminder job reads and mutates the salon database, so both entry points
-// must run inside the transactional database context.
+// The reminder job reads and mutates the salon database, so it runs only from
+// this authenticated POST entry point inside the transactional database context.
+// A GET would be a mutating endpoint that normal browser GETs cannot authorize.
 export const POST = withDatabaseRoute(postHandler);
-export const GET = withDatabaseRoute(getHandler);

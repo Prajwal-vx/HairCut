@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { LucideIcon } from "lucide-react";
@@ -53,9 +53,9 @@ export default function MobileBookBar() {
   return (
     <nav
       aria-label="Mobile navigation"
-      className="mobile-book-bar fixed inset-x-0 bottom-0 z-40 xl:hidden"
+      className="mobile-book-bar fixed inset-x-0 bottom-0 z-40 min-[768px]:hidden"
     >
-      <div className="border-t border-[#2e2b26] bg-[#0d0c0b]/95 px-2 pt-1.5 backdrop-blur-md pb-safe">
+      <div className="border-t border-[#ded5c8] bg-[#fffdf8]/95 px-2 pt-1.5 pb-safe">
         <div className="mx-auto flex max-w-lg items-stretch justify-around gap-0.5">
           {tabs.map((tab) => {
             const Icon = tab.icon;
@@ -66,14 +66,14 @@ export default function MobileBookBar() {
                 title={tab.title}
                 aria-label={tab.title}
                 aria-current={tab.active ? "page" : undefined}
-                className={`group relative flex min-h-14 flex-1 flex-col items-center justify-center gap-1 rounded-lg px-1 py-1 text-[10px] font-medium leading-none transition-colors ${tab.active ? "text-[#dfc8a8]" : "text-[#b7aa9c] hover:text-[#dfc8a8]"}`}
+                className={`group relative flex min-h-14 flex-1 flex-col items-center justify-center gap-1 rounded-lg px-1 py-1 text-[10px] font-medium leading-none transition-colors ${tab.active ? "text-[#9e1e30]" : "text-[#645b50] hover:text-[#9e1e30]"}`}
               >
                 {tab.active && (
-                  <span aria-hidden="true" className="absolute inset-x-3 top-0 h-0.5 rounded-full bg-[#c5a880]" />
+                  <span aria-hidden="true" className="absolute inset-x-3 top-0 h-0.5 rounded-full bg-[#b41429]" />
                 )}
                 <span
                   aria-hidden="true"
-                  className={`flex items-center justify-center rounded-full transition-all ${tab.primary ? "h-10 w-10 bg-[#c5a880] text-[#141312] shadow-lg shadow-[#c5a880]/25 group-hover:brightness-105 group-active:scale-95" : "h-6 w-6"}`}
+                  className={`flex items-center justify-center rounded-full ${tab.primary ? "h-10 w-10 bg-[#b41429] text-[#fffdf8]" : "h-6 w-6"}`}
                 >
                   <Icon className="h-5 w-5" strokeWidth={tab.primary ? 2.4 : 2} />
                 </span>

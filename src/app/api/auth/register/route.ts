@@ -1,7 +1,7 @@
 import { withDatabaseRoute, readDatabase, writeDatabase } from "@/lib/db";
 import { NextResponse } from "next/server";
 import { getSafeUser, hashPassword, signToken, checkRateLimit, getRateLimitResetTime, validateOrigin } from "@/lib/auth";
-import { isCompromisedPassword, matchesPhone } from "@/lib/security";
+import { exceedsBcryptByteLimit, isCompromisedPassword, matchesPhone } from "@/lib/security";
 import { getClientIp } from "@/lib/request";
 import { createId, createReferralCode } from "@/lib/ids";
 import { User, LoyaltyTransaction } from "@/lib/types";
@@ -19,7 +19,16 @@ async function postHandler(req: Request) {
       );
     }
 
-    const { fullName, phone, email, password, gender, preferredChannel, referralCodeInput } = await req.json();
+    let body: unknown;
+    try {
+      body = await req.json();
+    } catch {
+      return NextResponse.json({ error: "Invalid JSON body." }, { status: 400 });
+    }
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
+      return NextResponse.json({ error: "Invalid request body." }, { status: 400 });
+    }
+    const { fullName, phone, email, password, gender, preferredChannel, referralCodeInput } = body as Record<string, unknown>;
 
     if (typeof fullName !== "string" || typeof phone !== "string" || typeof email !== "string" || typeof password !== "string" || !fullName.trim() || !phone.trim() || !email.trim() || !password) {
       return NextResponse.json(
@@ -28,13 +37,13 @@ async function postHandler(req: Request) {
       );
     }
 
-    if (fullName.trim().length > 100 || phone.length > 32 || email.length > 254 || password.length > 72 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+    if (fullName.trim().length > 100 || phone.length > 32 || email.length > 254 || password.length > 72 || exceedsBcryptByteLimit(password) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
       return NextResponse.json({ error: "Please provide valid registration details." }, { status: 400 });
     }
-    if (gender !== undefined && !["male", "female", "non-binary", "prefer-not-to-say"].includes(gender)) {
+    if (gender !== undefined && (typeof gender !== "string" || !["male", "female", "non-binary", "prefer-not-to-say"].includes(gender as NonNullable<User["gender"]>))) {
       return NextResponse.json({ error: "Please select a valid gender option." }, { status: 400 });
     }
-    if (preferredChannel !== undefined && !["app", "sms", "whatsapp", "email"].includes(preferredChannel)) {
+    if (preferredChannel !== undefined && (typeof preferredChannel !== "string" || !["app", "sms", "whatsapp", "email"].includes(preferredChannel as NonNullable<User["preferredChannel"]>))) {
       return NextResponse.json({ error: "Please select a valid notification channel." }, { status: 400 });
     }
     if (referralCodeInput !== undefined && (typeof referralCodeInput !== "string" || referralCodeInput.length > 64)) {
@@ -167,14 +176,14 @@ async function postHandler(req: Request) {
       email: cleanEmail,
       passwordHash: hashPassword(password),
       role: "CLIENT",
-      gender: gender || "prefer-not-to-say",
+      gender: (gender as User["gender"]) || "prefer-not-to-say",
       profilePhotoUrl: "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=300&auto=format&fit=crop&q=80",
       loyaltyPoints: startingPoints,
       styleStreak: 1, // Starts journey
       lastVisitDate: null,
       referralCode: myReferralCode,
       referredBy: referralCodeInput ? referralCodeInput.trim().toUpperCase() : null,
-      preferredChannel: preferredChannel || "whatsapp",
+      preferredChannel: (preferredChannel as User["preferredChannel"]) || "whatsapp",
       createdAt: new Date().toISOString(),
     };
 
@@ -205,7 +214,7 @@ async function postHandler(req: Request) {
 
     return response;
   } catch {
-    return NextResponse.json({ error: "Registration failed." }, { status: 400 });
+    return NextResponse.json({ error: "Registration is temporarily unavailable." }, { status: 500 });
   }
 }
 

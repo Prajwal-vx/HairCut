@@ -11,9 +11,12 @@ export async function POST(req: Request) {
     const reset = getRateLimitResetTime(key);
     return NextResponse.json({ error: "Too many messages. Please try again later." }, { status: 429, headers: { "Retry-After": String(Math.max(1, Math.ceil(((reset ?? Date.now() + 900000) - Date.now()) / 1000))) } });
   }
+  if (Number(req.headers.get("content-length") || 0) > 8192) {
+    return NextResponse.json({ error: "Request is too large." }, { status: 413 });
+  }
   let body: unknown;
   try { body = await req.json(); } catch { return NextResponse.json({ error: "Invalid request." }, { status: 400 }); }
-  if (!body || typeof body !== "object") return NextResponse.json({ error: "Invalid request." }, { status: 400 });
+  if (!body || typeof body !== "object" || Array.isArray(body)) return NextResponse.json({ error: "Invalid request." }, { status: 400 });
   const { name, phone, email, message } = body as Record<string, unknown>;
   if (typeof name !== "string" || !name.trim() || name.length > 100 || typeof phone !== "string" || !phone.trim() || phone.length > 40 || (email !== undefined && (typeof email !== "string" || email.length > 254)) || typeof message !== "string" || !message.trim() || message.length > 3000) {
     return NextResponse.json({ error: "Please enter a name, phone number, and message (up to 3,000 characters)." }, { status: 400 });

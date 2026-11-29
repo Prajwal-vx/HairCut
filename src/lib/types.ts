@@ -200,25 +200,6 @@ export interface WalkInEntry {
 }
 
 // ──────────────────────────────────────────────
-// HAIRSTYLE CATALOG
-// ──────────────────────────────────────────────
-export interface Hairstyle {
-  id: string;
-  name: string;
-  category: string;
-  description: string;
-  imageUrl: string;
-  tags: string[];
-  maintenanceLevel: "low" | "medium" | "high";
-  lengthType: "very-short" | "short" | "medium" | "long";
-  bestFor: string[];
-  texture: string[];
-  styleTime: number;
-  trimFrequencyDays: number;
-  popularityScore: number;
-}
-
-// ──────────────────────────────────────────────
 // BARBER BRIEF
 // ──────────────────────────────────────────────
 export interface BarberBrief {
@@ -265,7 +246,6 @@ export interface SalonDatabase {
   styleDNA?: StyleDNA[];
   haircutFeedback?: HaircutFeedback[];
   walkInQueue?: WalkInEntry[];
-  hairstyles?: Hairstyle[];
   barberBriefs?: BarberBrief[];
   haircutPhotos?: HaircutPhoto[];
 }

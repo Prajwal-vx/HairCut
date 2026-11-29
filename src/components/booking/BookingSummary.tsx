@@ -1,6 +1,6 @@
 "use client";
 
-import { Scissors, User, Calendar, Clock, Sparkles } from "lucide-react";
+import { Scissors, User, Calendar, Clock, Sparkles, LoaderCircle } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { formatCurrency } from "@/lib/utils";
@@ -27,7 +27,7 @@ export function BookingSummary({
   onSubmit,
   onBack,
 }: BookingSummaryProps) {
-  const stylistName = stylist === "any" ? "Any Available Master Barber" : stylist.name;
+  const stylistName = stylist === "any" ? "Any Available Stylist" : stylist.name;
 
   return (
     <div className="space-y-6 max-w-lg mx-auto">
@@ -39,7 +39,7 @@ export function BookingSummary({
         <div className="space-y-3 text-sm">
           <div className="flex items-start justify-between">
             <span className="flex items-center gap-2 text-stone-400">
-              <Scissors className="w-4 h-4 text-[#c5a880]" />
+              <Scissors className="w-4 h-4 text-[#ff5263]" />
               Service
             </span>
             <div className="text-right">
@@ -50,7 +50,7 @@ export function BookingSummary({
 
           <div className="flex items-center justify-between">
             <span className="flex items-center gap-2 text-stone-400">
-              <User className="w-4 h-4 text-[#c5a880]" />
+              <User className="w-4 h-4 text-[#ff5263]" />
               Stylist
             </span>
             <span className="font-medium text-white">{stylistName}</span>
@@ -58,7 +58,7 @@ export function BookingSummary({
 
           <div className="flex items-center justify-between">
             <span className="flex items-center gap-2 text-stone-400">
-              <Calendar className="w-4 h-4 text-[#c5a880]" />
+              <Calendar className="w-4 h-4 text-[#ff5263]" />
               Date
             </span>
             <span className="font-medium text-white">{date}</span>
@@ -66,7 +66,7 @@ export function BookingSummary({
 
           <div className="flex items-center justify-between">
             <span className="flex items-center gap-2 text-stone-400">
-              <Clock className="w-4 h-4 text-[#c5a880]" />
+              <Clock className="w-4 h-4 text-[#ff5263]" />
               Time
             </span>
             <span className="font-medium text-white">{time}</span>
@@ -83,7 +83,7 @@ export function BookingSummary({
 
           <div className="pt-3 border-t border-[#2e2b26] flex items-center justify-between">
             <span className="font-semibold text-white">Total Service Fee</span>
-            <span className="text-xl font-bold text-[#c5a880]">
+            <span className="text-xl font-bold text-[#ff5263]">
               {formatCurrency(service.price)}
             </span>
           </div>
@@ -104,11 +104,12 @@ export function BookingSummary({
           type="button"
           variant="primary"
           onClick={onSubmit}
-          loading={submitting}
-          leftIcon={<Sparkles className="w-4 h-4" />}
+          disabled={submitting}
+          aria-busy={submitting}
+          leftIcon={submitting ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Sparkles className="w-4 h-4" aria-hidden="true" />}
           className="flex-1"
         >
-          Confirm Reservation
+          {submitting ? "Sending request…" : "Send booking request"}
         </Button>
       </div>
     </div>

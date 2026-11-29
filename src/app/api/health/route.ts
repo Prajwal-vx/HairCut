@@ -1,4 +1,4 @@
-import { withDatabaseRoute, readDatabase } from "@/lib/db";
+import { withReadDatabaseRoute, readDatabase } from "@/lib/db";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -12,4 +12,4 @@ async function getHandler() {
   }
 }
 
-export const GET = withDatabaseRoute(getHandler);
+export const GET = withReadDatabaseRoute(getHandler);

@@ -1,21 +1,8 @@
 import type { Metadata, Viewport } from "next";
-import { Cormorant_Garamond } from "next/font/google";
 import "./globals.css";
 import ClientProviders from "@/components/providers/ClientProviders";
 import { env } from "@/config/env";
 import { serializeJsonLd } from "@/lib/json-ld";
-
-// Headings across the app reference Cormorant Garamond. Load it once and expose
-// it through the shared --font-display token so typography is actually rendered
-// as designed instead of silently falling back to the system serif.
-const displayFont = Cormorant_Garamond({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  style: ["normal", "italic"],
-  display: "swap",
-  variable: "--font-cormorant",
-  fallback: ["Georgia", "Times New Roman", "serif"],
-});
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -23,7 +10,7 @@ export const viewport: Viewport = {
   maximumScale: 5,
   userScalable: true,
   viewportFit: "cover",
-  themeColor: "#0d0c0b",
+  themeColor: "#f7f3ec",
 };
 
 export const metadata: Metadata = {
@@ -48,7 +35,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={displayFont.variable} suppressHydrationWarning>
+    <html lang="en" data-theme="light">
       <head>
         <link rel="preconnect" href="https://images.unsplash.com" />
         <link rel="dns-prefetch" href="https://images.unsplash.com" />

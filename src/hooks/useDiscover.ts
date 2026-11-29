@@ -9,6 +9,7 @@ import type {
   DiscoverAnswers,
   StyleRecommendation,
 } from "@/modules/discover/discoverTypes";
+import { useToastActions } from "@/context/ToastContext";
 
 const INITIAL_ANSWERS: DiscoverAnswers = {
   photoUrl: null,
@@ -23,6 +24,7 @@ const INITIAL_ANSWERS: DiscoverAnswers = {
 
 export function useDiscover() {
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const toast = useToastActions();
 
   const [step, setStep] = useState(1);
   const [direction, setDirection] = useState(1);
@@ -84,8 +86,9 @@ export function useDiscover() {
       window.setTimeout(() => setBriefCopied(false), 2000);
     } catch {
       setBriefCopied(false);
+      toast.error("Copy failed. Select the brief text and copy it manually.", "Couldn’t copy");
     }
-  }, [barberBrief, answers]);
+  }, [barberBrief, answers, toast]);
 
   const downloadBrief = useCallback(() => {
     if (!barberBrief) return;
@@ -95,8 +98,10 @@ export function useDiscover() {
     const anchor = document.createElement("a");
     anchor.href = url;
     anchor.download = `barber-brief-${barberBrief.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.txt`;
+    document.body.appendChild(anchor);
     anchor.click();
-    URL.revokeObjectURL(url);
+    anchor.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 0);
   }, [barberBrief, answers]);
 
   const shareBrief = useCallback(async () => {

@@ -1,6 +1,7 @@
 "use client";
 
 import { ArrowLeft, ArrowRight } from "lucide-react";
+import FaceShapeSilhouette from "@/components/ui/FaceShapeSilhouette";
 import { OptionCard } from "./OptionCard";
 import type { DiscoverAnswers } from "./discoverTypes";
 
@@ -27,7 +28,7 @@ export function DiscoverStepHair({
           </h2>
           <p className="text-xs text-[#a09080] mt-0.5">Pick the closest match to right now.</p>
         </div>
-        <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+        <div className="grid grid-cols-2 sm:grid-cols-5 gap-3" role="radiogroup" aria-label="Current hair length">
           {(
             [
               { id: "very-short", icon: "✂️", label: "Very Short" },
@@ -56,7 +57,7 @@ export function DiscoverStepHair({
             What&apos;s your hair texture?
           </h2>
         </div>
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3" role="radiogroup" aria-label="Hair texture">
           {(
             [
               { id: "straight", icon: "〰️", label: "Straight", description: "Lies flat naturally" },
@@ -82,18 +83,20 @@ export function DiscoverStepHair({
       <div className="space-y-4">
         <div>
           <h2 className="text-lg sm:text-xl font-display font-semibold text-white">
-            What&apos;s your face shape?
+            Which face outline is closest to yours?
           </h2>
-          <p className="text-xs text-[#a09080] mt-0.5">Not sure? Go with your best guess.</p>
+          <p className="text-xs text-[#a09080] mt-0.5">
+            Match your face, not your hair. Pull hair back or use a mirror; your stylist confirms in person.
+          </p>
         </div>
-        <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+        <div className="grid grid-cols-2 sm:grid-cols-5 gap-3" role="radiogroup" aria-label="Face shape">
           {(
             [
-              { id: "oval", icon: "🥚", label: "Oval", description: "Balanced, slightly longer" },
-              { id: "square", icon: "⬛", label: "Square", description: "Strong jaw, equal widths" },
-              { id: "round", icon: "⭕", label: "Round", description: "Full cheeks, equal width/height" },
-              { id: "heart", icon: "♥️", label: "Heart", description: "Wide brow, pointed chin" },
-              { id: "diamond", icon: "💎", label: "Diamond", description: "Narrow brow and chin" },
+              { id: "oval", label: "Oval", description: "Balanced, slightly longer" },
+              { id: "square", label: "Square", description: "Strong jaw, equal widths" },
+              { id: "round", label: "Round", description: "Full cheeks, equal width/height" },
+              { id: "heart", label: "Heart", description: "Wide brow, pointed chin" },
+              { id: "diamond", label: "Diamond", description: "Narrow brow and chin" },
             ] as const
           ).map((item) => (
             <OptionCard
@@ -101,7 +104,7 @@ export function DiscoverStepHair({
               id={item.id}
               selected={answers.faceShape}
               onSelect={(v) => onUpdate("faceShape", v)}
-              icon={item.icon}
+              icon={<FaceShapeSilhouette shape={item.id} className="h-8 w-6" />}
               label={item.label}
               description={item.description}
             />
@@ -120,7 +123,7 @@ export function DiscoverStepHair({
         <button
           type="button"
           onClick={onNext}
-          className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#c5a880] text-[#0d0c0b] font-semibold text-sm hover:bg-[#d4b898] transition-colors shadow-lg shadow-[#c5a880]/20"
+          className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#d7192d] text-[#0d0c0b] font-semibold text-sm hover:bg-[#a30e21] transition-colors shadow-lg shadow-[#d7192d]/20"
         >
           Next <ArrowRight className="w-4 h-4" />
         </button>

@@ -19,7 +19,9 @@ async function deleteHandler(req: Request, context: { params: Promise<{ id: stri
   }
 
   const db = readDatabase();
-  db.galleryPhotos = db.galleryPhotos.filter((p) => p.id !== id);
+  const idx = db.galleryPhotos.findIndex((p) => p.id === id);
+  if (idx === -1) return NextResponse.json({ error: "Photo not found." }, { status: 404 });
+  db.galleryPhotos.splice(idx, 1);
   writeDatabase(db);
   return NextResponse.json({ success: true });
 }

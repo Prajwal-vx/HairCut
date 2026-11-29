@@ -1,68 +1,39 @@
-# Environment Variables Setup
+# Environment setup
 
-This application requires the following environment variables to be configured. Create a `.env.local` file in the project root with these values:
+Basic local development does not require an environment file. The app uses a JSON database under `data/` and creates a private development JWT secret there. Keep `.env.local` private and never commit real credentials.
 
-## Required Environment Variables
+## Production values
 
-### JWT Secret
-```
-JWT_SECRET=your-super-secret-jwt-key-at-least-32-characters-long
-```
-- Must be at least 32 characters long
-- Used for signing JWT tokens
-- Generate a strong random string for production
+Configure these in the hosting provider's private environment settings. Use `.env.production.example` as a checklist and replace every sample value.
 
-### Cron Secret
-```
-CRON_SECRET=your-cron-secret-key
-```
-- Used to authenticate cron job requests
-- Generate a strong random string
+| Variable | Required use | Notes |
+| --- | --- | --- |
+| `DATABASE_URL` | Production | Private PostgreSQL connection string. Use the Supabase transaction pooler for Netlify and `sslmode=verify-full`. |
+| `JWT_SECRET` | Production | Unique random secret, at least 32 characters. |
+| `NEXTAUTH_SECRET` | Production | Separate random secret, at least 32 characters. |
+| `APP_ORIGIN` | Production | HTTPS origin used for request origin checks. |
+| `SITE_URL` | Production | HTTPS canonical site URL, sitemap, and scheduled reminders. |
+| `NEXTAUTH_URL` | Production | HTTPS site URL used by NextAuth. |
+| `ADMIN_EMAIL_WHITELIST` | Google OAuth admin access | Comma-separated trusted email addresses. |
+| `CRON_SECRET` | Scheduled reminders | Random secret sent by the scheduled job. |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Google sign-in | Optional OAuth integration. Configure the matching callback URL below. |
+| `RESEND_API_KEY`, `RESEND_FROM`, `CONTACT_EMAIL` | Contact form delivery | Optional. Verify the sender domain with Resend before enabling. |
+| `NEXT_PUBLIC_CONTACT_EMAIL` | Public email link | Optional public address; only publish an address the salon has approved. |
+| `NEXT_PUBLIC_GA_ID` | Analytics | Optional Google Analytics measurement ID. |
+| `GOOGLE_SITE_VERIFICATION` | Search Console | Optional verification token. |
 
-### Google OAuth Configuration
-```
-GOOGLE_CLIENT_ID=your-google-client-id
-GOOGLE_CLIENT_SECRET=your-google-client-secret
-```
-- Get these from Google Cloud Console
-- Create OAuth 2.0 credentials for Web application
-- Add authorized redirect URIs (e.g., http://localhost:3000/api/auth/callback/google)
+`DATABASE_SSL` defaults to certificate-verified TLS. Set it to `disable` only for an explicitly trusted local database; do not use that setting for hosted production databases. Never use `NEXT_PUBLIC_` for secrets.
 
-### NextAuth Configuration
-```
-NEXTAUTH_SECRET=your-nextauth-secret-key-min-32-chars
-NEXTAUTH_URL=http://localhost:3000
-```
-- NEXTAUTH_SECRET: Used for NextAuth.js session encryption (min 32 chars)
-- NEXTAUTH_URL: Your application's base URL (change for production)
+## Google OAuth callback
 
-### Admin Email Whitelist
-```
-ADMIN_EMAIL_WHITELIST=admin@example.com,owner@example.com
-```
-- Comma-separated list of Gmail addresses that can access admin portal
-- Only these emails will be granted ADMIN role when logging in via Google OAuth
-- Example: `ADMIN_EMAIL_WHITELIST=salonowner@gmail.com,manager@gmail.com`
+Register `https://yourdomain.com/api/auth/callback/google` as the production authorized redirect URI. For local development, use `http://localhost:3000/api/auth/callback/google`. The provider is enabled only when both Google credentials are set. An email must also appear in `ADMIN_EMAIL_WHITELIST` to receive Google-based admin access.
 
-## How to Set Up Google OAuth
+## Local optional integrations
 
-1. Go to [Google Cloud Console](https://console.cloud.google.com/)
-2. Create a new project or select existing one
-3. Enable Google+ API
-4. Go to Credentials → Create Credentials → OAuth client ID
-5. Configure consent screen (external user type)
-6. Add authorized redirect URIs:
-   - Development: `http://localhost:3000/api/auth/callback/google`
-   - Production: `https://yourdomain.com/api/auth/callback/google`
-7. Copy Client ID and Client Secret to your `.env.local`
+Copy `.env.example` to `.env.local` only if you need to set public site/contact values or optional integration credentials. Local Google sign-in, email delivery, and the scheduled reminder job remain unavailable until their credentials are configured.
 
-## Security Notes
+## Operational limitations
 
-- Never commit `.env.local` to version control
-- Use strong, randomly generated secrets
-- Rotate secrets periodically
-- In production, use HTTPS and proper domain configuration
-- Only add trusted email addresses to ADMIN_EMAIL_WHITELIST
-# Public salon contact
-
-Set `NEXT_PUBLIC_CONTACT_EMAIL` only after confirming the address the salon wants to publish. When it is empty, the site hides email links and the contact page directs visitors to call instead.
+- Password recovery is not implemented.
+- Login and contact rate limits are process-local and do not coordinate across serverless instances. Configure a shared rate-limiting service before relying on them at scale.
+- Database backups and restore checks are operational tasks; see [deploy/README.md](deploy/README.md).

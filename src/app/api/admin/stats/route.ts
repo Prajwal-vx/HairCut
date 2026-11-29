@@ -1,4 +1,4 @@
-import { withDatabaseRoute, readDatabase } from "@/lib/db";
+import { withReadDatabaseRoute, readDatabase } from "@/lib/db";
 import { NextResponse } from "next/server";
 import { canManageSalon, getRequestIdentity } from "@/lib/request-auth";
 
@@ -27,6 +27,27 @@ async function getHandler(req: Request) {
   for (const a of completed) {
     userVisitCounts[a.userId] = (userVisitCounts[a.userId] || 0) + 1;
   }
+  // Build lookup maps once. The previous per-client filters and .find() calls
+  // made this endpoint O(users × appointments × services) on every 10s poll.
+  const serviceById = new Map(db.services.map((s) => [s.id, s]));
+  const stylistById = new Map(db.stylists.map((s) => [s.id, s]));
+  const groupByUser = <T extends { userId: string }>(items: T[]) => {
+    const grouped = new Map<string, T[]>();
+    for (const item of items) {
+      const group = grouped.get(item.userId);
+      if (group) group.push(item);
+      else grouped.set(item.userId, [item]);
+    }
+    return grouped;
+  };
+  const appointmentsByUser = groupByUser(db.appointments);
+  const loyaltyByUser = groupByUser(db.loyaltyTransactions);
+  const passportsByUser = groupByUser(db.hairPassports || []);
+  const dnaByUser = groupByUser(db.styleDNA || []);
+  const briefsByUser = groupByUser(db.barberBriefs || []);
+  const feedbackByUser = groupByUser(db.haircutFeedback || []);
+  const photosByUser = groupByUser(db.haircutPhotos || []);
+
   const repeatClients = Object.values(userVisitCounts).filter((c) => c > 1).length;
   const totalClients = db.users.filter((u) => u.role === "CLIENT").length;
   const repeatRate = totalClients > 0 ? Math.round((repeatClients / totalClients) * 100) : 0;
@@ -61,11 +82,10 @@ async function getHandler(req: Request) {
       preferredChannel: u.preferredChannel,
     })),
     clients: db.users.filter((u) => u.role === "CLIENT").map((u) => {
-      const appointmentActivity = db.appointments
-        .filter((appointment) => appointment.userId === u.id)
+      const appointmentActivity = (appointmentsByUser.get(u.id) ?? [])
         .flatMap((appointment) => {
-          const service = db.services.find((item) => item.id === appointment.serviceId);
-          const stylist = db.stylists.find((item) => item.id === appointment.stylistId);
+          const service = serviceById.get(appointment.serviceId);
+          const stylist = stylistById.get(appointment.stylistId);
           const events = appointment.statusHistory?.length
             ? appointment.statusHistory
             : [{ status: appointment.status, changedAt: appointment.completedAt || appointment.createdAt, changedBy: "system" as const }];
@@ -81,8 +101,7 @@ async function getHandler(req: Request) {
             occurredAt: event.changedAt,
           }));
         });
-      const loyaltyActivity = db.loyaltyTransactions
-        .filter((transaction) => transaction.userId === u.id)
+      const loyaltyActivity = (loyaltyByUser.get(u.id) ?? [])
         .map((transaction) => ({
           id: transaction.id,
           type: "loyalty",
@@ -91,11 +110,11 @@ async function getHandler(req: Request) {
           occurredAt: transaction.createdAt,
         }));
       const profileActivity = [
-        ...(db.hairPassports || []).filter((record) => record.userId === u.id).map((record) => ({ id: record.id, type: "profile", title: "Hair Passport updated", details: "Saved haircut and styling preferences", occurredAt: record.updatedAt || record.createdAt })),
-        ...(db.styleDNA || []).filter((record) => record.userId === u.id).map((record) => ({ id: record.id, type: "profile", title: "Style profile completed", details: "Style preferences were refreshed", occurredAt: record.updatedAt || record.computedAt })),
-        ...(db.barberBriefs || []).filter((record) => record.userId === u.id).map((record) => ({ id: record.id, type: "profile", title: "Barber Brief created", details: `Prepared a stylist brief${record.appointmentId ? " for an appointment" : ""}`, occurredAt: record.createdAt })),
-        ...(db.haircutFeedback || []).filter((record) => record.userId === u.id).map((record) => ({ id: record.id, type: "profile", title: "Visit feedback submitted", details: `Rated the visit ${record.overallRating} out of 5`, occurredAt: record.createdAt })),
-        ...(db.haircutPhotos || []).filter((record) => record.userId === u.id).map((record) => ({ id: record.id, type: "profile", title: "Style journal updated", details: record.isPrivate ? "Added a private photo journal entry" : "Added a photo journal entry", occurredAt: record.createdAt })),
+        ...(passportsByUser.get(u.id) ?? []).map((record) => ({ id: record.id, type: "profile", title: "Hair Passport updated", details: "Saved haircut and styling preferences", occurredAt: record.updatedAt || record.createdAt })),
+        ...(dnaByUser.get(u.id) ?? []).map((record) => ({ id: record.id, type: "profile", title: "Style profile completed", details: "Style preferences were refreshed", occurredAt: record.updatedAt || record.computedAt })),
+        ...(briefsByUser.get(u.id) ?? []).map((record) => ({ id: record.id, type: "profile", title: "Barber Brief created", details: `Prepared a stylist brief${record.appointmentId ? " for an appointment" : ""}`, occurredAt: record.createdAt })),
+        ...(feedbackByUser.get(u.id) ?? []).map((record) => ({ id: record.id, type: "profile", title: "Visit feedback submitted", details: `Rated the visit ${record.overallRating} out of 5`, occurredAt: record.createdAt })),
+        ...(photosByUser.get(u.id) ?? []).map((record) => ({ id: record.id, type: "profile", title: "Style journal updated", details: record.isPrivate ? "Added a private photo journal entry" : "Added a photo journal entry", occurredAt: record.createdAt })),
       ];
       const activity = [
         { id: `${u.id}-joined`, type: "account", title: "Account created", details: "Client account registered", occurredAt: u.createdAt },
@@ -120,4 +139,4 @@ async function getHandler(req: Request) {
   });
 }
 
-export const GET = withDatabaseRoute(getHandler);
+export const GET = withReadDatabaseRoute(getHandler);

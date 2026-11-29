@@ -63,7 +63,10 @@ async function main() {
 
   const pool = useSupabase ? new Pool({
     connectionString: process.env.DATABASE_URL,
-    ssl: process.env.DATABASE_SSL === "disable" ? false : { rejectUnauthorized: false },
+      // Match the application pool: hosted database certificates must validate.
+      ssl: process.env.DATABASE_SSL?.trim().toLowerCase() === "disable"
+        ? false
+        : { rejectUnauthorized: true },
     max: 1,
   }) : null;
   const client = pool ? await pool.connect() : null;

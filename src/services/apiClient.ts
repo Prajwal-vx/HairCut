@@ -17,10 +17,12 @@ export class ClientApiError extends Error {
 
 interface RequestOptions extends RequestInit {
   params?: Record<string, string | number | boolean | undefined>;
+  /** Client-side deadline in milliseconds; defaults to 12s. Pass 0 to disable. */
+  timeout?: number;
 }
 
 async function request<T>(endpoint: string, options: RequestOptions = {}): Promise<T> {
-  const { params, headers, ...restOptions } = options;
+  const { params, headers, timeout = 12_000, ...restOptions } = options;
 
   let url = endpoint;
   if (params) {
@@ -51,6 +53,9 @@ async function request<T>(endpoint: string, options: RequestOptions = {}): Promi
       ...(headers as Record<string, string>),
     },
     ...restOptions,
+    // Never leave a slow mobile connection waiting forever. A caller-supplied
+    // signal (or timeout: 0) always wins.
+    signal: restOptions.signal ?? (timeout > 0 ? AbortSignal.timeout(timeout) : undefined),
   });
 
   let data: Record<string, unknown> = {};

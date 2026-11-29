@@ -1,4 +1,4 @@
-import { withDatabaseRoute, readDatabase, writeDatabase } from "@/lib/db";
+import { withDatabaseRoute, withReadDatabaseRoute, readDatabase, writeDatabase } from "@/lib/db";
 import { NextResponse } from "next/server";
 import { validateOrigin } from "@/lib/auth";
 import { getRequestIdentity } from "@/lib/request-auth";
@@ -55,26 +55,20 @@ async function getHandler(req: Request) {
 
   const brief = db.barberBriefs.find((b) => b.userId === identity.user.id);
   if (!brief) {
-    // Try to generate from Hair Passport
     const passport = db.hairPassports?.find((p) => p.userId === identity.user.id);
     if (!passport) {
       return NextResponse.json({ error: "No Hair Passport found. Please create one first." }, { status: 404 });
     }
 
     const generated = generateBarberBriefFromPassport(passport);
-    const now = new Date().toISOString();
-
-    const newBrief: BarberBrief = {
-      id: createId("brief"),
-      userId: identity.user.id,
-      ...generated,
-      createdAt: now,
-    };
-
-    db.barberBriefs.push(newBrief);
-    writeDatabase(db);
-
-    return NextResponse.json({ barberBrief: newBrief });
+    return NextResponse.json({
+      barberBrief: {
+        id: "computed",
+        userId: identity.user.id,
+        ...generated,
+        createdAt: new Date().toISOString(),
+      },
+    });
   }
 
   return NextResponse.json({ barberBrief: brief });
@@ -91,11 +85,17 @@ async function postHandler(req: Request) {
   const db = readDatabase();
   if (!db.barberBriefs) db.barberBriefs = [];
 
+  if (Number(req.headers.get("content-length") || 0) > 16_384) {
+    return NextResponse.json({ error: "Request is too large." }, { status: 413 });
+  }
   let body: Record<string, unknown>;
   try {
     body = await req.json();
   } catch {
     return NextResponse.json({ error: "Invalid JSON body." }, { status: 400 });
+  }
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
+    return NextResponse.json({ error: "Invalid request body." }, { status: 400 });
   }
 
   const now = new Date().toISOString();
@@ -132,11 +132,17 @@ async function patchHandler(req: Request) {
   const identity = await getRequestIdentity(req);
   if (!identity) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
+  if (Number(req.headers.get("content-length") || 0) > 16_384) {
+    return NextResponse.json({ error: "Request is too large." }, { status: 413 });
+  }
   let body: Record<string, unknown>;
   try {
     body = await req.json();
   } catch {
     return NextResponse.json({ error: "Invalid JSON body." }, { status: 400 });
+  }
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
+    return NextResponse.json({ error: "Invalid request body." }, { status: 400 });
   }
 
   const db = readDatabase();
@@ -170,7 +176,7 @@ async function patchHandler(req: Request) {
   return NextResponse.json({ success: true, barberBrief: updated });
 }
 
-export const GET = withDatabaseRoute(getHandler);
+export const GET = withReadDatabaseRoute(getHandler);
 
 export const POST = withDatabaseRoute(postHandler);
 

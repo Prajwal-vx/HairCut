@@ -64,11 +64,14 @@ export function Modal({
   useEffect(() => {
     if (!isOpen) return;
     const previouslyFocused = document.activeElement as HTMLElement | null;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
     closeRef.current?.focus();
     document.addEventListener("keydown", handleKeyDown, true);
 
     return () => {
       document.removeEventListener("keydown", handleKeyDown, true);
+      document.body.style.overflow = previousOverflow;
       // Return focus to the control that opened the dialog.
       previouslyFocused?.focus?.();
     };
@@ -84,14 +87,14 @@ export function Modal({
   return (
     <AnimatePresence>
       {isOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-[70] flex items-center justify-center p-4">
           {/* Backdrop */}
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={onClose}
-            className="fixed inset-0 bg-black/80 backdrop-blur-sm"
+            className="fixed inset-0 bg-[#24211e]/45"
             aria-hidden="true"
           />
 
@@ -106,17 +109,17 @@ export function Modal({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 10 }}
             transition={{ duration: 0.2 }}
-            className={`relative z-10 w-full ${maxWStyles} max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-3xl bg-[#141312] border border-[#2e2b26] p-5 sm:p-6 shadow-2xl overscroll-contain`}
+            className={`relative z-10 w-full ${maxWStyles} max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-lg bg-[#fffdf8] border border-[#ded5c8] p-5 sm:p-6 shadow-xl overscroll-contain`}
           >
             <div className="flex items-start justify-between mb-4">
               <div>
                 {title && (
-                  <h3 id={titleId} className="text-xl font-bold text-white tracking-tight">
+                  <h3 id={titleId} className="font-display text-xl font-bold text-[#24211e] tracking-tight">
                     {title}
                   </h3>
                 )}
                 {description && (
-                  <p id={descriptionId} className="text-xs text-stone-400 mt-1">
+                  <p id={descriptionId} className="mt-1 text-xs text-[#645b50]">
                     {description}
                   </p>
                 )}
@@ -125,7 +128,7 @@ export function Modal({
                 ref={closeRef}
                 type="button"
                 onClick={onClose}
-                className="flex min-h-11 min-w-11 items-center justify-center rounded-xl p-1.5 text-stone-400 hover:text-white hover:bg-white/10 transition-colors"
+                className="flex min-h-11 min-w-11 items-center justify-center rounded-lg p-1.5 text-[#645b50] transition-colors hover:bg-[#f0e9de] hover:text-[#24211e]"
                 aria-label="Close dialog"
               >
                 <X className="w-5 h-5" />

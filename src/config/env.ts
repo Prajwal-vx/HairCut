@@ -11,8 +11,6 @@ export const env = {
   // Runtime environment
   NODE_ENV: process.env.NODE_ENV || "development",
   isProduction: process.env.NODE_ENV === "production",
-  isDevelopment: process.env.NODE_ENV === "development",
-  isTest: process.env.NODE_ENV === "test",
 
   // Authentication & Security
   jwtSecret: getEnvVar("JWT_SECRET"),
@@ -42,12 +40,30 @@ export const env = {
  * Throws an explicit error in production if required secrets are missing.
  */
 export function validateEnv(): void {
-  if (env.isProduction) {
-    if (!env.jwtSecret) {
-      throw new Error("Missing required environment variable: JWT_SECRET");
-    }
-    if (env.jwtSecret.length < 32) {
-      throw new Error("JWT_SECRET must be at least 32 characters long in production.");
+  if (!env.isProduction) return;
+
+  const required = [
+    ["JWT_SECRET", env.jwtSecret],
+    ["NEXTAUTH_SECRET", env.nextAuthSecret],
+    ["APP_ORIGIN", env.appOrigin],
+    ["SITE_URL", env.siteUrl],
+    ["NEXTAUTH_URL", env.nextAuthUrl],
+    ["DATABASE_URL", process.env.DATABASE_URL?.trim() || ""],
+  ] as const;
+
+  for (const [key, value] of required) {
+    if (!value) throw new Error(`Missing required environment variable: ${key}`);
+  }
+  if (env.jwtSecret.length < 32) throw new Error("JWT_SECRET must be at least 32 characters long in production.");
+  if (env.nextAuthSecret.length < 32) throw new Error("NEXTAUTH_SECRET must be at least 32 characters long in production.");
+  if (env.jwtSecret === env.nextAuthSecret) throw new Error("JWT_SECRET and NEXTAUTH_SECRET must be different.");
+
+  for (const [key, value] of [["APP_ORIGIN", env.appOrigin], ["SITE_URL", env.siteUrl], ["NEXTAUTH_URL", env.nextAuthUrl]] as const) {
+    try {
+      const url = new URL(value);
+      if (url.protocol !== "https:") throw new Error();
+    } catch {
+      throw new Error(`${key} must be a valid HTTPS URL in production.`);
     }
   }
 }

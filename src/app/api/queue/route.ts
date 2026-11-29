@@ -1,4 +1,4 @@
-import { withDatabaseRoute, readDatabase, writeDatabase } from "@/lib/db";
+import { withDatabaseRoute, withReadDatabaseRoute, readDatabase, writeDatabase } from "@/lib/db";
 import { NextResponse } from "next/server";
 import { validateOrigin } from "@/lib/auth";
 import { canManageSalon, getRequestIdentity } from "@/lib/request-auth";
@@ -34,16 +34,23 @@ async function getHandler(req: Request) {
   if (!identity) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const db = readDatabase();
-  if (!db.walkInQueue) db.walkInQueue = [];
+  const walkInQueue = db.walkInQueue ?? [];
 
-  updateQueuePositions(db);
+  const waitingEntries = walkInQueue
+    .filter((entry) => entry.status === "waiting")
+    .sort((a, b) => new Date(a.joinedAt).getTime() - new Date(b.joinedAt).getTime());
+  const waitById = new Map(waitingEntries.map((entry, index) => [entry.id, { position: index + 1, estimatedWaitMinutes: calculateEstimatedWait(index + 1) }]));
+  const queue = walkInQueue.map((entry) => {
+    const wait = waitById.get(entry.id);
+    return wait ? { ...entry, ...wait } : entry;
+  });
 
   // Return full queue for staff, or user's entry for clients
   if (canManageQueue(identity)) {
-    return NextResponse.json({ queue: db.walkInQueue });
+    return NextResponse.json({ queue });
   }
 
-  const userEntry = db.walkInQueue.find((entry) => entry.userId === identity.user.id);
+  const userEntry = queue.find((entry) => entry.userId === identity.user.id);
   return NextResponse.json({ queue: userEntry ? [userEntry] : [] });
 }
 
@@ -135,6 +142,9 @@ async function patchHandler(req: Request) {
   const db = readDatabase();
   if (!db.walkInQueue) db.walkInQueue = [];
 
+  if (typeof body.id !== "string" || !body.id) {
+    return NextResponse.json({ error: "Queue entry ID is required." }, { status: 400 });
+  }
   if (body.status !== undefined && !VALID_STATUSES.includes(body.status as QueueStatus)) {
     return NextResponse.json({ error: "Invalid queue status." }, { status: 400 });
   }
@@ -208,7 +218,7 @@ async function deleteHandler(req: Request) {
   return NextResponse.json({ success: true });
 }
 
-export const GET = withDatabaseRoute(getHandler);
+export const GET = withReadDatabaseRoute(getHandler);
 
 export const POST = withDatabaseRoute(postHandler);
 

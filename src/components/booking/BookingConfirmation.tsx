@@ -28,11 +28,11 @@ export function BookingConfirmation({ appointment }: BookingConfirmationProps) {
         animate={{ opacity: 1, scale: 1 }}
         className="max-w-md w-full text-center"
       >
-        <div className="w-20 h-20 rounded-full bg-[#c5a880]/20 border-2 border-[#c5a880] flex items-center justify-center mx-auto mb-6 shadow-xl shadow-[#c5a880]/15">
-          {appointment.status === "pending" ? <Clock className="w-10 h-10 text-[#c5a880]" /> : <Check className="w-10 h-10 text-[#c5a880]" />}
+        <div className="w-20 h-20 rounded-full bg-[#d7192d]/20 border-2 border-[#d7192d] flex items-center justify-center mx-auto mb-6 shadow-xl shadow-[#d7192d]/15">
+          {appointment.status === "pending" ? <Clock className="w-10 h-10 text-[#ff5263]" /> : <Check className="w-10 h-10 text-[#ff5263]" />}
         </div>
 
-        <h2 ref={headingRef} tabIndex={-1} className="text-3xl font-bold text-white mb-2 outline-none" style={{ fontFamily: "var(--font-display)" }}>
+        <h2 ref={headingRef} tabIndex={-1} className="text-3xl font-bold text-white mb-2 outline-none font-display">
           {appointment.status === "pending" ? "Request received" : "Booking confirmed"}
         </h2>
         <p className="text-sm text-stone-400 mb-6">
@@ -44,7 +44,7 @@ export function BookingConfirmation({ appointment }: BookingConfirmationProps) {
         <Card className="text-left space-y-3 mb-6 bg-[#141312]">
           <div className="flex items-center justify-between text-sm">
             <span className="flex items-center gap-2 text-stone-400">
-              <Scissors className="w-4 h-4 text-[#c5a880]" />
+              <Scissors className="w-4 h-4 text-[#ff5263]" />
               Service
             </span>
             <span className="font-semibold text-white">{appointment.serviceName || "Service"}</span>
@@ -52,7 +52,7 @@ export function BookingConfirmation({ appointment }: BookingConfirmationProps) {
 
           <div className="flex items-center justify-between text-sm">
             <span className="flex items-center gap-2 text-stone-400">
-              <User className="w-4 h-4 text-[#c5a880]" />
+              <User className="w-4 h-4 text-[#ff5263]" />
               Stylist
             </span>
             <span className="font-medium text-white">{appointment.stylistName || "Stylist"}</span>
@@ -60,7 +60,7 @@ export function BookingConfirmation({ appointment }: BookingConfirmationProps) {
 
           <div className="flex items-center justify-between text-sm">
             <span className="flex items-center gap-2 text-stone-400">
-              <Calendar className="w-4 h-4 text-[#c5a880]" />
+              <Calendar className="w-4 h-4 text-[#ff5263]" />
               Date
             </span>
             <span className="font-medium text-white">{appointment.visitDate}</span>
@@ -68,28 +68,28 @@ export function BookingConfirmation({ appointment }: BookingConfirmationProps) {
 
           <div className="flex items-center justify-between text-sm">
             <span className="flex items-center gap-2 text-stone-400">
-              <Clock className="w-4 h-4 text-[#c5a880]" />
+              <Clock className="w-4 h-4 text-[#ff5263]" />
               Time
             </span>
             <span className="font-medium text-white">{appointment.timeSlot}</span>
           </div>
 
           <div className="pt-2 border-t border-[#2e2b26] flex items-center justify-between text-sm">
-            <span className="text-stone-400">Fee Payable at Salon</span>
-            <span className="font-bold text-[#c5a880]">{formatCurrency(appointment.amountPaid)}</span>
+            <span className="text-stone-400">Service fee</span>
+            <span className="font-bold text-[#ff5263]">{formatCurrency(appointment.amountPaid)}</span>
           </div>
         </Card>
 
         <div className="flex flex-col sm:flex-row gap-3">
           <Link
             href="/dashboard"
-            className="inline-flex min-h-11 flex-1 items-center justify-center rounded-xl bg-[#c5a880] px-5 py-2.5 text-sm font-semibold text-[#141312] transition-colors hover:bg-[#dfc8a8]"
+            className="inline-flex min-h-11 flex-1 items-center justify-center rounded-xl bg-[#d7192d] px-5 py-2.5 text-sm font-semibold text-[#141312] transition-colors hover:bg-[#a30e21]"
           >
             View in Dashboard
           </Link>
           <Link
             href="/"
-            className="inline-flex min-h-11 flex-1 items-center justify-center rounded-xl border border-[#2e2b26] bg-[#1e1c19] px-5 py-2.5 text-sm font-medium text-[#e7e5e4] transition-colors hover:border-[#c5a880]"
+            className="inline-flex min-h-11 flex-1 items-center justify-center rounded-xl border border-[#2e2b26] bg-[#1e1c19] px-5 py-2.5 text-sm font-medium text-[#e7e5e4] transition-colors hover:border-[#d7192d]"
           >
             Back to Home
           </Link>

@@ -19,7 +19,16 @@ async function patchHandler(request: Request) {
     if (Number(request.headers.get("content-length") || 0) > 450_000) {
       return NextResponse.json({ error: "Profile details are too large." }, { status: 413 });
     }
-    const body = await request.json();
+    let body: Record<string, unknown>;
+    try {
+      const parsed: unknown = await request.json();
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+        return NextResponse.json({ error: "Invalid request body." }, { status: 400 });
+      }
+      body = parsed as Record<string, unknown>;
+    } catch {
+      return NextResponse.json({ error: "Invalid JSON body." }, { status: 400 });
+    }
     const fullName = typeof body.fullName === "string" ? body.fullName.trim() : "";
     const phone = typeof body.phone === "string" ? body.phone.trim() : "";
     const birthday = typeof body.birthday === "string" ? body.birthday.trim() : "";
@@ -36,10 +45,10 @@ async function patchHandler(request: Request) {
     if (birthday && (!/^\d{4}-\d{2}-\d{2}$/.test(birthday) || Number.isNaN(Date.parse(`${birthday}T00:00:00`)) || birthday > new Date().toISOString().slice(0, 10))) {
       return NextResponse.json({ error: "Enter a valid birthday that is not in the future." }, { status: 400 });
     }
-    if (gender !== undefined && !genders.includes(gender)) {
+    if (gender !== undefined && (typeof gender !== "string" || !genders.includes(gender as typeof genders[number]))) {
       return NextResponse.json({ error: "Choose a valid profile option." }, { status: 400 });
     }
-    if (preferredChannel !== undefined && !channels.includes(preferredChannel)) {
+    if (preferredChannel !== undefined && (typeof preferredChannel !== "string" || !channels.includes(preferredChannel as typeof channels[number]))) {
       return NextResponse.json({ error: "Choose a valid way to receive updates." }, { status: 400 });
     }
     if (profilePhotoUrl !== undefined && profilePhotoUrl !== null) {
@@ -47,7 +56,7 @@ async function patchHandler(request: Request) {
         return NextResponse.json({ error: "Choose a smaller profile photo (300 KB maximum after resizing)." }, { status: 400 });
       }
       const match = /^data:image\/jpeg;base64,([A-Za-z0-9+/]+={0,2})$/.exec(profilePhotoUrl);
-      if (!match) return NextResponse.json({ error: "Upload a JPEG, PNG, or WebP profile photo." }, { status: 400 });
+      if (!match) return NextResponse.json({ error: "Upload a JPEG profile photo." }, { status: 400 });
       const imageBytes = Buffer.from(match[1], "base64");
       if (imageBytes.length > 300 * 1024 || imageBytes.length < 4 || imageBytes[0] !== 0xff || imageBytes[1] !== 0xd8 || imageBytes[2] !== 0xff) {
         return NextResponse.json({ error: "That photo could not be verified. Please choose another image." }, { status: 400 });
@@ -64,14 +73,14 @@ async function patchHandler(request: Request) {
     user.fullName = fullName;
     user.phone = phone;
     user.birthday = birthday || undefined;
-    if (gender !== undefined) user.gender = gender;
-    if (preferredChannel !== undefined) user.preferredChannel = preferredChannel;
+    if (gender !== undefined) user.gender = gender as typeof genders[number];
+    if (preferredChannel !== undefined) user.preferredChannel = preferredChannel as typeof channels[number];
     if (profilePhotoUrl !== undefined) user.profilePhotoUrl = typeof profilePhotoUrl === "string" ? profilePhotoUrl : undefined;
     writeDatabase(db);
 
     return NextResponse.json({ success: true, user: getSafeUser(user) });
   } catch {
-    return NextResponse.json({ error: "We couldn’t save your profile. Please try again." }, { status: 400 });
+    return NextResponse.json({ error: "We couldn’t save your profile. Please try again." }, { status: 500 });
   }
 }
 

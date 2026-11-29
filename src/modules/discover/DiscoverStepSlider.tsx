@@ -20,7 +20,7 @@ export function DiscoverStepSlider({
   return (
     <div className="p-6 sm:p-10 space-y-8">
       <div className="text-center">
-        <div className="inline-flex items-center gap-2 text-[#c5a880] text-xs uppercase tracking-widest font-semibold mb-2">
+        <div className="inline-flex items-center gap-2 text-[#ff5263] text-xs uppercase tracking-widest font-semibold mb-2">
           <Sliders className="w-4 h-4" />
           Safe Change → Bold Change
         </div>
@@ -43,7 +43,7 @@ export function DiscoverStepSlider({
         <span className="text-3xl sm:text-4xl font-display font-bold text-white">
           {getSliderLabel(changeSlider)}
         </span>
-        <div className="text-lg font-semibold text-[#c5a880] mt-1">
+        <div className="text-lg font-semibold text-[#ff5263] mt-1">
           {changeSlider}
           <span className="text-sm text-[#a09080] ml-1">/ 100</span>
         </div>
@@ -64,7 +64,7 @@ export function DiscoverStepSlider({
             aria-valuetext={`${getSliderLabel(changeSlider)}, ${changeSlider} out of 100`}
             className="w-full h-2 rounded-full appearance-none cursor-pointer"
             style={{
-              background: `linear-gradient(to right, #c5a880 0%, #c5a880 ${changeSlider}%, #2e2b26 ${changeSlider}%, #2e2b26 100%)`,
+              background: `linear-gradient(to right, #d7192d 0%, #d7192d ${changeSlider}%, #2e2b26 ${changeSlider}%, #2e2b26 100%)`,
             }}
           />
         </div>
@@ -83,8 +83,8 @@ export function DiscoverStepSlider({
       <div className="grid grid-cols-3 gap-3 text-center">
         {[
           { range: "0–30", label: "Safe Zone", color: "#22c55e", icon: "🛡️" },
-          { range: "31–65", label: "Balanced", color: "#c5a880", icon: "⚖️" },
-          { range: "66–100", label: "Bold Territory", color: "#c86d51", icon: "🔥" },
+          { range: "31–65", label: "Balanced", color: "#d7192d", icon: "⚖️" },
+          { range: "66–100", label: "Bold Territory", color: "#ff5263", icon: "🔥" },
         ].map((zone) => {
           const [lo, hi] = zone.range.split("–").map(Number);
           const active = changeSlider >= lo && changeSlider <= hi;
@@ -123,7 +123,7 @@ export function DiscoverStepSlider({
         <button
           type="button"
           onClick={onGenerate}
-          className="inline-flex min-h-11 items-center gap-2 px-8 py-3 rounded-xl bg-gradient-to-r from-[#c5a880] to-[#e4c9a4] text-[#0d0c0b] font-bold text-sm hover:brightness-110 transition-all shadow-lg shadow-[#c5a880]/25"
+          className="inline-flex min-h-11 items-center gap-2 px-8 py-3 rounded-xl bg-gradient-to-r from-[#d7192d] to-[#e4c9a4] text-[#0d0c0b] font-bold text-sm hover:brightness-110 transition-all shadow-lg shadow-[#d7192d]/25"
         >
           <Sparkles className="w-4 h-4" /> Show My Best Options
         </button>

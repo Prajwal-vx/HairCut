@@ -1,7 +1,10 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { motion } from "framer-motion";
+import { blurPlaceholder } from "@/lib/images";
+import FaceShapeSilhouette from "@/components/ui/FaceShapeSilhouette";
 import {
   Zap,
   RefreshCw,
@@ -13,6 +16,8 @@ import {
   ArrowLeft,
   ChevronRight,
   Shield,
+  Scale,
+  Flame,
 } from "lucide-react";
 import { BarberBriefModal } from "./BarberBriefModal";
 import type { StyleRecommendation, DiscoverAnswers } from "./discoverTypes";
@@ -32,15 +37,19 @@ interface DiscoverStepResultsProps {
 
 const tierColors: Record<"safe" | "balanced" | "bold", string> = {
   safe: "from-[#22c55e]/10 border-[#22c55e]/40 text-[#22c55e]",
-  balanced: "from-[#c5a880]/10 border-[#c5a880]/40 text-[#c5a880]",
-  bold: "from-[#c86d51]/10 border-[#c86d51]/40 text-[#c86d51]",
+  balanced: "from-[#d7192d]/10 border-[#d7192d]/40 text-[#ff5263]",
+  bold: "from-[#ff5263]/10 border-[#ff5263]/40 text-[#ff5263]",
 };
 
 const tierBadgeBg: Record<"safe" | "balanced" | "bold", string> = {
   safe: "bg-[#22c55e]/10 border-[#22c55e]/30 text-[#22c55e]",
-  balanced: "bg-[#c5a880]/10 border-[#c5a880]/30 text-[#c5a880]",
-  bold: "bg-[#c86d51]/10 border-[#c86d51]/30 text-[#c86d51]",
+  balanced: "bg-[#d7192d]/10 border-[#d7192d]/30 text-[#ff5263]",
+  bold: "bg-[#ff5263]/10 border-[#ff5263]/30 text-[#ff5263]",
 };
+
+function capitalize(value: string): string {
+  return value.charAt(0).toUpperCase() + value.slice(1);
+}
 
 export function DiscoverStepResults({
   recommendations,
@@ -59,7 +68,7 @@ export function DiscoverStepResults({
       {/* Results header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#2e2b26] pb-6">
         <div>
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#c5a880]/10 border border-[#c5a880]/30 text-[#c5a880] text-xs font-semibold uppercase tracking-wider mb-2">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#d7192d]/10 border border-[#d7192d]/30 text-[#ff5263] text-xs font-semibold uppercase tracking-wider mb-2">
             <Zap className="w-3.5 h-3.5" /> YOUR BEST OPTIONS
           </div>
           <h2 className="text-2xl sm:text-3xl font-display font-bold text-white">
@@ -72,19 +81,38 @@ export function DiscoverStepResults({
         <button
           type="button"
           onClick={onRetake}
-          className="self-start sm:self-auto inline-flex items-center gap-2 text-xs sm:text-sm text-[#a09080] hover:text-[#c5a880] transition-colors border border-[#2e2b26] px-3.5 py-2 rounded-lg"
+          className="self-start sm:self-auto inline-flex items-center gap-2 text-xs sm:text-sm text-[#a09080] hover:text-[#ff5263] transition-colors border border-[#2e2b26] px-3.5 py-2 rounded-lg"
         >
           <RefreshCw className="w-3.5 h-3.5" /> Retake
         </button>
       </div>
 
-      {/* AI Disclaimer */}
-      <div className="flex items-start gap-3 bg-[#1a1816] border border-[#c86d51]/30 rounded-xl px-4 py-3">
-        <AlertTriangle className="w-4 h-4 text-[#c86d51] shrink-0 mt-0.5" />
+      {/* Suggestion disclaimer */}
+      <div className="flex items-start gap-3 bg-[#1a1816] border border-[#ff5263]/30 rounded-xl px-4 py-3">
+        <AlertTriangle className="w-4 h-4 text-[#ff5263] shrink-0 mt-0.5" />
         <p className="text-xs text-[#a09080] leading-relaxed">
-          <strong className="text-[#e0d8cd]">⚠️ AI-Assisted Suggestions:</strong> These are style
+          <strong className="text-[#e0d8cd]">Style suggestions:</strong> These are
           suggestions based on your preferences and are not guaranteed recommendations. Consult your stylist for
           professional advice before making any changes.
+        </p>
+      </div>
+
+      {/* Face outline used for matching */}
+      <div className="flex flex-col gap-3 rounded-xl border border-[#2e2b26] bg-[#1a1816] px-4 py-3 sm:flex-row sm:items-center">
+        <span className="flex h-12 w-10 flex-none items-center justify-center rounded-md border border-[#3e3a34] bg-[#141312] text-[#ff5263]">
+          <FaceShapeSilhouette shape={answers.faceShape} className="h-9 w-7" />
+        </span>
+        <div className="min-w-0">
+          <p className="text-[10px] font-semibold uppercase tracking-wider text-[#a09080]">
+            Face outline used
+          </p>
+          <p className="text-sm font-semibold text-white">
+            {capitalize(answers.faceShape)}
+          </p>
+        </div>
+        <p className="text-xs leading-relaxed text-[#a09080] sm:ml-auto sm:max-w-md">
+          Styles that suit this outline are ranked first. Your stylist confirms the
+          final silhouette in person.
         </p>
       </div>
 
@@ -101,19 +129,21 @@ export function DiscoverStepResults({
             <div className="grid grid-cols-1 sm:grid-cols-12 gap-0">
               {/* Style image */}
               <div className="sm:col-span-4 relative aspect-[4/3] sm:aspect-auto min-h-[200px]">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
+                <Image
                   src={rec.image}
                   alt={rec.name}
-                  className="w-full h-full object-cover"
+                  fill
+                  sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                  {...blurPlaceholder}
+                  className="object-cover"
                 />
                 <div className="absolute top-3 left-3">
                   <span
                     className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full border text-[10px] font-bold uppercase tracking-wider ${tierBadgeBg[rec.tier]} backdrop-blur-sm`}
                   >
-                    {rec.tier === "safe" && "🛡️"}
-                    {rec.tier === "balanced" && "⚖️"}
-                    {rec.tier === "bold" && "🔥"}
+                    {rec.tier === "safe" && <Shield className="h-3 w-3" aria-hidden="true" />}
+                    {rec.tier === "balanced" && <Scale className="h-3 w-3" aria-hidden="true" />}
+                    {rec.tier === "bold" && <Flame className="h-3 w-3" aria-hidden="true" />}
                     {rec.label}
                   </span>
                 </div>
@@ -128,7 +158,10 @@ export function DiscoverStepResults({
                     </h3>
                     <div className="flex items-center gap-2 mt-1">
                       <span className={`text-xs font-semibold px-2 py-0.5 rounded-full border ${tierBadgeBg[rec.tier]}`}>
-                        AI Suggestion
+                        Style suggestion
+                      </span>
+                      <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full border border-[#3e3a34] text-[#d6d0c7]">
+                        {rec.faceShapeMatch ? "Matches your outline" : "Stylist adapts fit"}
                       </span>
                     </div>
                   </div>
@@ -142,7 +175,7 @@ export function DiscoverStepResults({
                           cy="28"
                           r="22"
                           fill="none"
-                          stroke={rec.tier === "safe" ? "#22c55e" : rec.tier === "balanced" ? "#c5a880" : "#c86d51"}
+                          stroke={rec.tier === "safe" ? "#22c55e" : rec.tier === "balanced" ? "#d7192d" : "#ff5263"}
                           strokeWidth="4"
                           strokeDasharray={`${(rec.fitScore / 100) * 138.2} 138.2`}
                           strokeLinecap="round"
@@ -160,7 +193,7 @@ export function DiscoverStepResults({
                 <ul className="space-y-1.5">
                   {rec.whyItWorks.map((reason, i) => (
                     <li key={i} className="flex items-start gap-2 text-xs sm:text-sm text-[#e0d8cd]">
-                      <CheckCircle2 className="w-4 h-4 text-[#c5a880] shrink-0 mt-0.5" />
+                      <CheckCircle2 className="w-4 h-4 text-[#ff5263] shrink-0 mt-0.5" />
                       <span>{reason}</span>
                     </li>
                   ))}
@@ -180,7 +213,7 @@ export function DiscoverStepResults({
                           (lvl === "Low" && rec.maintenanceLevel !== "High" && rec.maintenanceLevel !== "Medium") ||
                           (lvl === "Medium" && (rec.maintenanceLevel === "Medium" || rec.maintenanceLevel === "High")) ||
                           (lvl === "High" && rec.maintenanceLevel === "High")
-                            ? "bg-[#c5a880]"
+                            ? "bg-[#d7192d]"
                             : "bg-[#2e2b26]"
                         }`}
                       />
@@ -192,14 +225,14 @@ export function DiscoverStepResults({
                 <div className="flex flex-col sm:flex-row gap-2 pt-1">
                   <Link
                     href={`/book?style=${encodeURIComponent(rec.name)}`}
-                    className="flex-1 inline-flex min-h-11 items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#c5a880] text-[#0d0c0b] font-semibold text-sm hover:bg-[#d4b898] transition-colors"
+                    className="flex-1 inline-flex min-h-11 items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#d7192d] text-[#0d0c0b] font-semibold text-sm hover:bg-[#a30e21] transition-colors"
                   >
                     <Scissors className="w-4 h-4" /> Book This Style
                   </Link>
                   <button
                     type="button"
                     onClick={() => onSelectBrief(rec)}
-                    className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-[#2e2b26] text-sm text-[#e0d8cd] hover:border-[#c5a880] hover:text-[#c5a880] transition-colors"
+                    className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-[#2e2b26] text-sm text-[#e0d8cd] hover:border-[#d7192d] hover:text-[#ff5263] transition-colors"
                   >
                     <BookOpen className="w-4 h-4" /> Show My Barber
                   </button>
@@ -235,7 +268,7 @@ export function DiscoverStepResults({
             <span className="text-[#a09080]">Suggestions also factored in your uploaded photo.</span>
             <br />
             <span className="flex items-center gap-1 mt-0.5">
-              <Shield className="w-3 h-3 text-[#c5a880]" />
+              <Shield className="w-3 h-3 text-[#ff5263]" />
               Photo stays on your device — never uploaded.
             </span>
           </div>
@@ -252,7 +285,7 @@ export function DiscoverStepResults({
         </button>
         <Link
           href="/consultation"
-          className="inline-flex items-center gap-2 text-xs text-[#a09080] hover:text-[#c5a880] transition-colors"
+          className="inline-flex items-center gap-2 text-xs text-[#a09080] hover:text-[#ff5263] transition-colors"
         >
           Want a deeper analysis? <ChevronRight className="w-3.5 h-3.5" />
         </Link>

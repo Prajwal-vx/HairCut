@@ -9,6 +9,7 @@ import {
   findUserByIdentifier,
   normalizeLoginIdentifier,
   safeEqual,
+  exceedsBcryptByteLimit,
 } from "../src/lib/security.ts";
 import { createId, createReferralCode } from "../src/lib/ids.ts";
 import { serializeJsonLd } from "../src/lib/json-ld.ts";
@@ -84,8 +85,9 @@ test("matchesPhone safely validates and normalizes phone numbers", () => {
 test("login identifiers normalize phone spellings into one rate-limit bucket", () => {
   assert.equal(normalizeLoginIdentifier("+977 9800000000"), "phone:9800000000");
   assert.equal(normalizeLoginIdentifier("980-000-0000"), "phone:9800000000");
-  assert.equal(normalizeLoginIdentifier("  Client@Example.com "), "client@example.com");
+  assert.equal(normalizeLoginIdentifier("  Client@Example.com "), "email:client@example.com");
   assert.equal(normalizeLoginIdentifier("   "), "");
+  assert.match(normalizeLoginIdentifier("9779800000000@x"), /^invalid:/);
 });
 
 test("secret comparison is constant-time and rejects missing values", () => {
@@ -93,6 +95,12 @@ test("secret comparison is constant-time and rejects missing values", () => {
   assert.equal(safeEqual("correct-secret", "wrong-secret"), false);
   assert.equal(safeEqual(null, "correct-secret"), false);
   assert.equal(safeEqual("a", undefined), false);
+});
+
+test("registration rejects passwords that bcrypt would silently truncate", () => {
+  assert.equal(exceedsBcryptByteLimit("a".repeat(72)), false);
+  assert.equal(exceedsBcryptByteLimit("a".repeat(73)), true);
+  assert.equal(exceedsBcryptByteLimit("😀".repeat(19)), true);
 });
 
 test("generated record IDs and referral codes are unique", () => {

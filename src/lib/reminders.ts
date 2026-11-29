@@ -73,16 +73,17 @@ export function runAutomaticRemindersJob(): ReminderCheckResult {
         continue;
       }
 
-      // 3. Send reminder! (In-app notification + SMS/WhatsApp/Email delivery log)
-      const channel = user.preferredChannel || "whatsapp";
+      // 3. Record an in-app reminder. External SMS/WhatsApp/email delivery is
+      // not implemented in this codebase, so we do not mark it delivered.
+      const channel = user.preferredChannel || "app";
       const message = `Hey ${user.fullName.split(" ")[0]}, it's been ${diffDays} days (approx. 5 weeks) since your last cut at Uptown Hair — time for a fresh look? Maintain your Style Streak (${user.styleStreak || 1} 🔥) and book your slot in 2 taps 💈`;
 
       const newNotif: NotificationLog = {
         id: createId("notif"),
         userId: user.id,
         type: "35_day_reminder",
-        channel,
-        status: "delivered",
+        channel: "app",
+        status: "pending",
         message,
         sentAt: new Date().toISOString(),
       };
@@ -95,7 +96,9 @@ export function runAutomaticRemindersJob(): ReminderCheckResult {
         userName: user.fullName,
         daysSinceLastVisit: diffDays,
         action: "sent",
-        reason: `Dispatched via ${channel.toUpperCase()} (in-app bell updated).`,
+        reason: channel === "app"
+          ? "In-app reminder queued."
+          : `In-app reminder queued; ${channel.toUpperCase()} delivery is not configured in this release.`,
       });
     } else {
       details.push({
