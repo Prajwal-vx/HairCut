@@ -4,14 +4,14 @@
    (bg-canvas, text-ink, border-edge, rounded-card, …) without changing any
    existing arbitrary-value classes. */
 @theme {
-  --color-canvas: #f7f3ec;
-  --color-surface: #fffdf8;
-  --color-edge: #ded5c8;
-  --color-ink: #24211e;
-  --color-ink-muted: #645b50;
-  --color-brand: #b41429;
-  --color-brand-strong: #9e1e30;
-  --color-brand-soft: #fff1f3;
+  --color-canvas: #f6f2ea;
+  --color-surface: #fffdf9;
+  --color-edge: #e1d7ca;
+  --color-ink: #26201c;
+  --color-ink-muted: #72675d;
+  --color-brand: #822b37;
+  --color-brand-strong: #69232e;
+  --color-brand-soft: #f7eeeb;
   --radius-card: 0.75rem;
   --radius-control: 0.5rem;
 }
@@ -23,24 +23,24 @@
 :root {
   color-scheme: light;
 
-  --color-canvas: #f7f3ec;
-  --color-surface: #fffdf8;
-  --color-edge: #ded5c8;
-  --color-ink: #24211e;
-  --color-ink-muted: #645b50;
-  --color-brand: #b41429;
-  --color-brand-strong: #9e1e30;
-  --color-brand-soft: #fff1f3;
+  --color-canvas: #f6f2ea;
+  --color-surface: #fffdf9;
+  --color-edge: #e1d7ca;
+  --color-ink: #26201c;
+  --color-ink-muted: #72675d;
+  --color-brand: #822b37;
+  --color-brand-strong: #69232e;
+  --color-brand-soft: #f7eeeb;
 
   --content-width: 80rem;
   --page-gutter: clamp(1rem, 4vw, 2rem);
 
   --font-body: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --font-display: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  --font-display: "Baskerville", "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
 
   --radius-card: 0.75rem;
   --radius-control: 0.5rem;
-  --shadow-card: 0 12px 36px rgba(61, 46, 32, 0.06);
+  --shadow-card: 0 10px 28px rgba(48, 37, 28, 0.055);
 }
 
 html {
@@ -82,6 +82,36 @@ button,
 a {
   -webkit-tap-highlight-color: transparent;
   touch-action: manipulation;
+}
+
+/* Keep small feedback motions consistent across shared controls. */
+:where(a, button:not(:disabled), [role="button"]) {
+  transition-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+:where(button:not(:disabled), a, [role="button"]):active {
+  transform: scale(0.985);
+  transition: transform 120ms ease-out;
+}
+
+.motion-lift {
+  transition: transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 220ms ease, border-color 220ms ease;
+}
+
+.arrow-motion {
+  transition: transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+a:hover .arrow-motion,
+a:focus-visible .arrow-motion {
+  transform: translateX(3px);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .motion-lift:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 14px 34px rgba(36, 33, 30, 0.1);
+  }
 }
 
 button:focus-visible,
@@ -580,6 +610,11 @@ html[data-theme="light"] .dark-panel {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+
+  .motion-lift:hover,
+  :where(button:not(:disabled), a, [role="button"]):active {
+    transform: none !important;
   }
 }
 

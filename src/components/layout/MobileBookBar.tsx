@@ -66,14 +66,14 @@ export default function MobileBookBar() {
                 title={tab.title}
                 aria-label={tab.title}
                 aria-current={tab.active ? "page" : undefined}
-                className={`group relative flex min-h-14 flex-1 flex-col items-center justify-center gap-1 rounded-lg px-1 py-1 text-[10px] font-medium leading-none transition-colors ${tab.active ? "text-[#9e1e30]" : "text-[#645b50] hover:text-[#9e1e30]"}`}
+                className={`group relative flex min-h-14 flex-1 flex-col items-center justify-center gap-1 rounded-lg px-1 py-1 text-[10px] font-medium leading-none transition-colors ${tab.active ? "text-[#822b37]" : "text-[#72675d] hover:text-[#822b37]"}`}
               >
                 {tab.active && (
-                  <span aria-hidden="true" className="absolute inset-x-3 top-0 h-0.5 rounded-full bg-[#b41429]" />
+                  <span aria-hidden="true" className="absolute inset-x-3 top-0 h-0.5 rounded-full bg-[#822b37]" />
                 )}
                 <span
                   aria-hidden="true"
-                  className={`flex items-center justify-center rounded-full ${tab.primary ? "h-10 w-10 bg-[#b41429] text-[#fffdf8]" : "h-6 w-6"}`}
+                  className={`flex items-center justify-center rounded-full transition-transform duration-200 group-active:scale-90 ${tab.primary ? "h-10 w-10 bg-[#822b37] text-[#fffdf9]" : "h-6 w-6"}`}
                 >
                   <Icon className="h-5 w-5" strokeWidth={tab.primary ? 2.4 : 2} />
                 </span>

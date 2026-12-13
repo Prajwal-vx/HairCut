@@ -26,7 +26,6 @@ export default function Navbar({ showAnnouncement = false }: { showAnnouncement?
   const router = useRouter();
   const pathname = usePathname();
   const [isOpen, setIsOpen] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
@@ -40,21 +39,6 @@ export default function Navbar({ showAnnouncement = false }: { showAnnouncement?
   // same source of truth used by the mobile menu without duplicating labels.
   const desktopNavLinks = visibleNavLinks.filter((link) => link.href !== "/");
 
-  useEffect(() => {
-    let frame = 0;
-    const handler = () => {
-      if (frame) return;
-      frame = window.requestAnimationFrame(() => {
-        setScrolled(window.scrollY > 20);
-        frame = 0;
-      });
-    };
-    window.addEventListener("scroll", handler);
-    return () => {
-      window.removeEventListener("scroll", handler);
-      if (frame) window.cancelAnimationFrame(frame);
-    };
-  }, []);
   useEffect(() => {
     const closeMenus = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
@@ -112,7 +96,7 @@ export default function Navbar({ showAnnouncement = false }: { showAnnouncement?
               type="button"
               key={n.id}
               onClick={() => { if (n.status !== "read") void markAsRead(n.id); }}
-              className={`block w-full border-b border-[#2e2b26]/50 px-4 py-3 text-left transition-colors hover:bg-[#2e2b26]/30 ${n.status !== "read" ? "bg-[#b41429]/5" : ""}`}
+              className={`block w-full border-b border-[#2e2b26]/50 px-4 py-3 text-left transition-colors hover:bg-[#2e2b26]/30 ${n.status !== "read" ? "bg-[#822b37]/5" : ""}`}
             >
               {n.type === "35_day_reminder" && (
                 <span className="mb-1 inline-flex items-center gap-1 rounded-full bg-[#9e1e30]/20 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[#9e1e30]">
@@ -128,7 +112,7 @@ export default function Navbar({ showAnnouncement = false }: { showAnnouncement?
                 <span className="mb-1 inline-block rounded-full bg-[#2e2b26] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[#b7aa9c]">Request cancelled</span>
               )}
               {n.type === "booking_confirmed" && (
-                <span className="mb-1 inline-block rounded-full bg-[#b41429]/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[#9e1e30]">Appointment confirmed</span>
+                <span className="mb-1 inline-block rounded-full bg-[#822b37]/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[#9e1e30]">Appointment confirmed</span>
               )}
               {n.type === "booking_declined" && (
                 <span className="mb-1 inline-block rounded-full bg-red-950/50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-red-300">Appointment update</span>
@@ -165,21 +149,17 @@ export default function Navbar({ showAnnouncement = false }: { showAnnouncement?
         </div>
       )}
       <header
-        className={`fixed ${showAnnouncement ? "top-11 sm:top-9" : "top-0"} left-0 right-0 z-50 transition-all duration-300 ${
-          scrolled
-            ? "bg-[#fffdf8]/95 border-b border-[#ded5c8]"
-            : "bg-transparent"
-        }`}
+        className={`fixed ${showAnnouncement ? "top-11 sm:top-9" : "top-0"} left-0 right-0 z-50 border-b border-[#ded5c8] bg-[#fffdf8]/96 shadow-[0_2px_12px_rgba(36,33,30,.04)] backdrop-blur transition-all duration-300`}
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex h-16 items-center justify-between">
             {/* Logo always returns home */}
             <Link href="/" aria-label={`${salonBrand.name} home`} title="Uptown Hair home" className="flex min-h-11 min-w-0 items-center gap-2 rounded-lg group sm:gap-3">
-              <div className="relative h-10 w-10 overflow-hidden rounded-full border border-[#b41429]/40 bg-[#fff1f3]">
+              <div className="relative h-10 w-10 overflow-hidden rounded-full border border-[#822b37]/40 bg-[#fff1f3]">
                 <Image src={salonBrand.logoSrc} alt={`${salonBrand.name} logo`} width={40} height={40} className="w-full h-full object-cover" />
               </div>
               <div>
-                <span className="block max-w-[5.25rem] truncate whitespace-nowrap font-display text-base font-semibold leading-tight tracking-wide text-white min-[420px]:max-w-[8rem] sm:max-w-none sm:text-lg">
+                <span className="block max-w-[7rem] truncate whitespace-nowrap font-display text-base font-semibold leading-tight tracking-wide text-[#24211e] min-[420px]:max-w-[8rem] sm:max-w-none sm:text-lg">
                   {showAnnouncement ? "Uptown Hair" : salonBrand.name}
                 </span>
                 <p className="hidden text-xs tracking-wide text-[#9e1e30] sm:block">{salonBrand.location}</p>
@@ -196,10 +176,10 @@ export default function Navbar({ showAnnouncement = false }: { showAnnouncement?
                     href={link.href}
                     aria-current={active ? "page" : undefined}
                     title={link.label}
-                    className={`group relative inline-flex min-h-11 items-center gap-1.5 rounded-md px-2 py-2 text-[11px] font-medium transition-colors hover:bg-[#f0e9de] hover:text-[#9e1e30] aria-[current=page]:bg-[#b41429]/10 aria-[current=page]:text-[#9e1e30] lg:px-3 lg:text-xs`}
+                    className={`group relative inline-flex min-h-11 items-center gap-1.5 rounded-md px-2 py-2 text-[11px] font-medium transition-colors hover:bg-[#f0e9de] hover:text-[#9e1e30] aria-[current=page]:bg-[#822b37]/10 aria-[current=page]:text-[#9e1e30] lg:px-3 lg:text-xs`}
                   >
                     <span>{link.label}</span>
-                    <span aria-hidden="true" className={`absolute inset-x-2.5 -bottom-1 h-0.5 origin-left rounded-full bg-[#b41429] transition-transform duration-200 ${active ? "scale-x-100" : "scale-x-0"}`} />
+                    <span aria-hidden="true" className={`absolute inset-x-2.5 -bottom-1 h-0.5 origin-left rounded-full bg-[#822b37] transition-transform duration-200 ${active ? "scale-x-100" : "scale-x-0"}`} />
                   </Link>
                 );
               })}
@@ -207,7 +187,7 @@ export default function Navbar({ showAnnouncement = false }: { showAnnouncement?
 
             {/* Right side actions */}
             <div className="hidden lg:flex items-center gap-1.5 2xl:gap-3">
-              <button type="button" onClick={openSearch} aria-label="Search site" title="Search site (Ctrl+K)" className="flex h-11 min-h-11 min-w-11 items-center justify-center gap-2 rounded-lg border border-[#2e2b26] px-3 py-2 text-[#b7aa9c] transition-colors hover:border-[#b41429] hover:text-[#9e1e30] 2xl:w-auto"><SearchIcon className="h-4 w-4" /><span className="hidden text-xs 2xl:inline">Search</span><kbd className="hidden rounded border border-[#2e2b26] px-1 text-[10px] 2xl:inline">Ctrl K</kbd></button>
+              <button type="button" onClick={openSearch} aria-label="Search site" title="Search site (Ctrl+K)" className="flex h-11 min-h-11 min-w-11 items-center justify-center gap-2 rounded-lg border border-[#2e2b26] px-3 py-2 text-[#b7aa9c] transition-colors hover:border-[#822b37] hover:text-[#9e1e30] 2xl:w-auto"><SearchIcon className="h-4 w-4" /><span className="hidden text-xs 2xl:inline">Search</span><kbd className="hidden rounded border border-[#2e2b26] px-1 text-[10px] 2xl:inline">Ctrl K</kbd></button>
               {user ? (
                 <>
                   {/* Notification bell */}
@@ -219,11 +199,11 @@ export default function Navbar({ showAnnouncement = false }: { showAnnouncement?
                       title="Notifications"
                       aria-expanded={notifOpen}
                       aria-haspopup="true"
-                      className="relative flex h-11 w-11 items-center justify-center rounded-full border border-[#2e2b26] text-[#b7aa9c] transition-colors hover:border-[#b41429] hover:text-[#9e1e30]"
+                      className="relative flex h-11 w-11 items-center justify-center rounded-full border border-[#2e2b26] text-[#b7aa9c] transition-colors hover:border-[#822b37] hover:text-[#9e1e30]"
                     >
                       <Bell className="h-4 w-4" />
                       {unreadCount > 0 && (
-                        <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#b41429] px-1 text-[10px] font-bold text-[#fffdf8]">
+                        <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#822b37] px-1 text-[10px] font-bold text-[#fffdf8]">
                           {unreadCount}
                         </span>
                       )}
@@ -251,16 +231,16 @@ export default function Navbar({ showAnnouncement = false }: { showAnnouncement?
                       title="Account menu"
                       aria-expanded={userMenuOpen}
                       aria-haspopup="true"
-                      className="flex min-h-11 items-center gap-2 rounded-full border border-[#2e2b26] py-1.5 pl-2 pr-2 transition-colors hover:border-[#b41429] 2xl:pr-3"
+                      className="flex min-h-11 items-center gap-2 rounded-full border border-[#2e2b26] py-1.5 pl-2 pr-2 transition-colors hover:border-[#822b37] 2xl:pr-3"
                     >
-                      <div className="relative flex h-7 w-7 items-center justify-center overflow-hidden rounded-full bg-[#b41429]">
+                      <div className="relative flex h-7 w-7 items-center justify-center overflow-hidden rounded-full bg-[#822b37]">
                         {user.profilePhotoUrl ? (
                           <Image src={user.profilePhotoUrl} alt={`${user.fullName} profile photo`} width={28} height={28} unoptimized className="h-full w-full object-cover" />
                         ) : (
                           <AccountIcon className="h-4 w-4 text-[#fffdf8]" />
                         )}
                       </div>
-                      <span className="hidden text-sm font-medium text-[#f3efe6] 2xl:inline">{user.fullName.split(" ")[0]}</span>
+                      <span className="hidden text-sm font-medium text-[#24211e] 2xl:inline">{user.fullName.split(" ")[0]}</span>
                       {user.styleStreak > 0 && (
                         <span className="hidden items-center gap-0.5 text-xs text-[#9e1e30] 2xl:inline-flex" title={`${user.styleStreak} visit streak`}>
                           <FlameIcon className="h-3.5 w-3.5" aria-hidden="true" /> {user.styleStreak}
@@ -277,7 +257,7 @@ export default function Navbar({ showAnnouncement = false }: { showAnnouncement?
                           className="absolute right-0 top-12 w-60 max-w-[calc(100vw-2rem)] overflow-hidden rounded-xl border border-[#2e2b26] bg-[#fffdf8] shadow-lg"
                         >
                           <div className="border-b border-[#2e2b26] px-4 py-3">
-                            <p className="truncate text-sm font-semibold text-white">{user.fullName}</p>
+                            <p className="truncate text-sm font-semibold text-[#24211e]">{user.fullName}</p>
                             <p className="mt-1 inline-flex items-center gap-1.5 text-xs text-[#9e1e30]">
                               <StarIcon className="h-3.5 w-3.5" aria-hidden="true" /> {user.loyaltyPoints} points
                             </p>
@@ -315,7 +295,7 @@ export default function Navbar({ showAnnouncement = false }: { showAnnouncement?
               <Link
                 href="/book"
                 title="Book an appointment"
-                className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-[#b41429] px-4 py-2.5 text-xs font-semibold text-[#fffdf8] transition-colors hover:bg-[#8e1022] 2xl:px-5"
+                className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-[#822b37] px-4 py-2.5 text-xs font-semibold text-[#fffdf8] transition-colors hover:bg-[#69232e] 2xl:px-5"
               >
                 <BookIcon className="h-4 w-4" aria-hidden="true" /> Book Now
               </Link>
@@ -323,7 +303,7 @@ export default function Navbar({ showAnnouncement = false }: { showAnnouncement?
 
             {/* Mobile header actions: familiar icon-only controls with tooltips */}
             <div className="flex items-center gap-1 lg:hidden sm:gap-1.5">
-              <button type="button" onClick={openSearch} aria-label="Search site" title="Search site" className="flex h-11 w-11 items-center justify-center rounded-lg border border-[#3d3932] text-[#b7aa9c] transition-colors hover:border-[#b41429] hover:text-[#9e1e30]">
+              <button type="button" onClick={openSearch} aria-label="Search site" title="Search site" className="flex h-11 w-11 items-center justify-center rounded-lg border border-[#3d3932] text-[#b7aa9c] transition-colors hover:border-[#822b37] hover:text-[#9e1e30]">
                 <SearchIcon className="h-5 w-5" />
               </button>
               {user && (
@@ -334,11 +314,11 @@ export default function Navbar({ showAnnouncement = false }: { showAnnouncement?
                   title="Notifications"
                   aria-expanded={notifOpen}
                   aria-haspopup="true"
-                  className="relative flex h-11 w-11 items-center justify-center rounded-lg border border-[#3d3932] text-[#b7aa9c] transition-colors hover:border-[#b41429] hover:text-[#9e1e30]"
+                  className="relative flex h-11 w-11 items-center justify-center rounded-lg border border-[#3d3932] text-[#b7aa9c] transition-colors hover:border-[#822b37] hover:text-[#9e1e30]"
                 >
                   <Bell className="h-5 w-5" />
                   {unreadCount > 0 && (
-                    <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#b41429] px-1 text-[10px] font-bold text-[#fffdf8]">{unreadCount}</span>
+                    <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#822b37] px-1 text-[10px] font-bold text-[#fffdf8]">{unreadCount}</span>
                   )}
                 </button>
               )}
@@ -348,7 +328,7 @@ export default function Navbar({ showAnnouncement = false }: { showAnnouncement?
                 title={isOpen ? "Close menu" : "Open menu"}
                 aria-expanded={isOpen}
                 aria-controls="mobile-navigation"
-                className="flex h-11 w-11 items-center justify-center rounded-lg border border-[#3d3932] text-[#b7aa9c] transition-colors hover:border-[#b41429] hover:text-[#9e1e30]"
+                className="flex h-11 w-11 items-center justify-center rounded-lg border border-[#3d3932] text-[#b7aa9c] transition-colors hover:border-[#822b37] hover:text-[#9e1e30]"
                 onClick={() => { setNotifOpen(false); setIsOpen(!isOpen); }}
               >
                 {isOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
@@ -396,11 +376,11 @@ export default function Navbar({ showAnnouncement = false }: { showAnnouncement?
                         href={link.href}
                         aria-current={active ? "page" : undefined}
                         onClick={() => setIsOpen(false)}
-                        className={`flex min-h-11 items-center gap-3 rounded-lg px-3 font-medium transition-colors hover:bg-[#f0e9de] hover:text-[#9e1e30] aria-[current=page]:bg-[#b41429]/10 aria-[current=page]:text-[#9e1e30] ${pathname === link.href ? "bg-[#b41429]/10 text-[#9e1e30]" : "text-[#f3efe6]"}`}
+                        className={`flex min-h-11 items-center gap-3 rounded-lg px-3 font-medium transition-colors hover:bg-[#f0e9de] hover:text-[#9e1e30] aria-[current=page]:bg-[#822b37]/10 aria-[current=page]:text-[#9e1e30] ${pathname === link.href ? "bg-[#822b37]/10 text-[#9e1e30]" : "text-[#f3efe6]"}`}
                       >
                         <Icon className="h-4 w-4 shrink-0 text-[#b7aa9c]" aria-hidden="true" />
                         {link.label}
-                        {active && <span aria-hidden="true" className="ml-auto h-1.5 w-1.5 rounded-full bg-[#b41429]" />}
+                        {active && <span aria-hidden="true" className="ml-auto h-1.5 w-1.5 rounded-full bg-[#822b37]" />}
                       </Link>
                     );
                   })}
@@ -427,7 +407,7 @@ export default function Navbar({ showAnnouncement = false }: { showAnnouncement?
                       <SignInIcon className="h-4 w-4" aria-hidden="true" /> Sign In
                     </Link>
                   )}
-                  <Link href="/book" onClick={() => setIsOpen(false)} className="mt-2 flex min-h-12 items-center justify-center gap-2 rounded-lg bg-[#b41429] px-5 py-3 text-center font-semibold text-[#fffdf8]">
+                  <Link href="/book" onClick={() => setIsOpen(false)} className="mt-2 flex min-h-12 items-center justify-center gap-2 rounded-lg bg-[#822b37] px-5 py-3 text-center font-semibold text-[#fffdf8]">
                     <BookIcon className="h-4 w-4" aria-hidden="true" /> Book an Appointment
                   </Link>
                 </div>

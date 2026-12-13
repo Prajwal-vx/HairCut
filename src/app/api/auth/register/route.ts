@@ -66,14 +66,6 @@ async function postHandler(req: Request) {
       );
     }
 
-    try {
-      if (await isCompromisedPassword(password)) {
-        return NextResponse.json({ error: "This password has appeared in a data breach. Choose a different password." }, { status: 400 });
-      }
-    } catch {
-      return NextResponse.json({ error: "Password safety check is temporarily unavailable. Please try again." }, { status: 503 });
-    }
-
     // Rate limiting based on the trusted first hop only.
     const ip = getClientIp(req);
     if (!checkRateLimit(`register:${ip}`, 5, 15 * 60 * 1000)) {
@@ -85,9 +77,15 @@ async function postHandler(req: Request) {
       );
     }
 
-    const db = readDatabase();
     const cleanEmail = email.trim().toLowerCase();
     const cleanPhone = phone.trim().replace(/[^0-9]/g, "");
+
+    if (cleanPhone.length < 7) {
+      return NextResponse.json(
+        { error: "Please provide a valid phone number (at least 7 digits)." },
+        { status: 400 }
+      );
+    }
 
     const emailAllowed = checkRateLimit(`register-email:${cleanEmail}`, 5, 15 * 60 * 1000);
     const phoneAllowed = checkRateLimit(`register-phone:${cleanPhone}`, 5, 15 * 60 * 1000);
@@ -100,12 +98,17 @@ async function postHandler(req: Request) {
       );
     }
 
-    if (cleanPhone.length < 7) {
-      return NextResponse.json(
-        { error: "Please provide a valid phone number (at least 7 digits)." },
-        { status: 400 }
-      );
+    // Apply limits before the outbound breach lookup to prevent it being used
+    // as an unmetered request amplifier.
+    try {
+      if (await isCompromisedPassword(password)) {
+        return NextResponse.json({ error: "This password has appeared in a data breach. Choose a different password." }, { status: 400 });
+      }
+    } catch {
+      return NextResponse.json({ error: "Password safety check is temporarily unavailable. Please try again." }, { status: 503 });
     }
+
+    const db = readDatabase();
 
     // Check duplicate email or phone (preventing empty string collisions and supporting country codes)
     const exists = db.users.some((u) => {

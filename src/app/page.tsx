@@ -3,34 +3,21 @@
 import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, Clock3, MapPin, Scissors, ShieldCheck, Sparkles, Star } from "lucide-react";
+import { ArrowRight, Clock3, MapPin, Phone, Scissors, ShieldCheck } from "lucide-react";
 import PublicPageChrome from "@/components/layout/PublicPageChrome";
 import { FadeIn } from "@/components/motion/FadeIn";
 import { LoadingGrid } from "@/components/ui/LoadingGrid";
-import { salonBrand } from "@/lib/branding";
+import { salonBrand, salonHours } from "@/lib/branding";
 import { formatCurrency } from "@/lib/utils";
 import { salonService } from "@/services/salonService";
 import type { Service } from "@/lib/types";
 
-const heroImage =
-  "https://images.unsplash.com/photo-1503951914875-452162b0f3f1?auto=format&fit=crop&w=1920&q=82";
+const heroImage = "https://images.unsplash.com/photo-1503951914875-452162b0f3f1?auto=format&fit=crop&w=1920&q=82";
 
-const promises = [
-  {
-    icon: Scissors,
-    title: "Precision cuts",
-    detail: "Clean fades, thoughtful detailing, and styles that suit you.",
-  },
-  {
-    icon: ShieldCheck,
-    title: "Clean & hygienic",
-    detail: "Fresh tools and careful preparation for every visit.",
-  },
-  {
-    icon: Sparkles,
-    title: "Made for everyone",
-    detail: "A welcoming salon experience, whatever your hair goals.",
-  },
+const servicePromises = [
+  { icon: Scissors, title: "A cut that suits you", detail: "Talk through the look, upkeep, and finish before we get started." },
+  { icon: ShieldCheck, title: "Care in every detail", detail: "Thoughtful prep, clean tools, and time to get the details right." },
+  { icon: Clock3, title: "Book at your pace", detail: "Choose a service and request a time that works for your day." },
 ];
 
 export default function HomePage() {
@@ -54,264 +41,67 @@ export default function HomePage() {
       }
     };
     void load();
-    return () => {
-      ignore = true;
-    };
+    return () => { ignore = true; };
   }, [retryCount]);
 
-  const featuredServices = services.filter((service) => service.popular).slice(0, 6);
-  const visibleServices = featuredServices.length > 0 ? featuredServices : services.slice(0, 6);
+  const popularServices = services.filter((service) => service.popular).slice(0, 3);
+  const featuredServices = popularServices.length ? popularServices : services.slice(0, 3);
 
   return (
     <PublicPageChrome>
-
-      <main id="main-content" className="min-h-screen overflow-hidden">
-        {/* Hero */}
-        <section className="dark-panel relative isolate min-h-[640px] overflow-hidden bg-[#141312] pt-28 sm:pt-36">
-          <Image
-            src={heroImage}
-            alt="Stylist working in a salon"
-            fill
-            preload
-            sizes="100vw"
-            quality={82}
-            className="-z-20 object-cover object-[62%_center] opacity-60"
-          />
-          <div className="absolute inset-0 -z-10 bg-[#0d0c0b]/70" />
-
-          <div className="page-shell pb-24 pt-10 sm:pb-28">
-            <FadeIn>
-              <p className="flex items-center gap-3 text-[11px] font-bold uppercase tracking-[0.22em] text-[#ff5263]">
-                <span className="h-px w-8 bg-[#d7192d]" aria-hidden="true" />
-                Look good. Feel confident.
-              </p>
-              <h1 className="mt-6 max-w-4xl font-display text-[clamp(2.8rem,7vw,5.5rem)] font-bold uppercase leading-[0.95] tracking-[-0.04em] text-white">
-                More than a cut.
-                <br />
-                It&apos;s a lifestyle.
-              </h1>
-              <p className="mt-7 max-w-xl text-base leading-7 text-[#d0c5b9]">
-                Precision cuts, clean fades, and considered colour — crafted by stylists who care about the details.
-              </p>
-              <div className="mt-8 flex flex-wrap items-center gap-3">
-                <Link
-                  href="/book"
-                  className="inline-flex min-h-12 items-center gap-2 rounded-lg bg-[#d7192d] px-7 text-sm font-semibold text-white transition-colors hover:bg-[#a30e21]"
-                >
-                  Book an appointment <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                </Link>
-                <Link
-                  href="/services"
-                  className="inline-flex min-h-12 items-center rounded-lg border border-white/40 px-7 text-sm font-semibold text-white transition-colors hover:border-white hover:bg-white/5"
-                >
-                  View services
-                </Link>
-                <Link
-                  href="/explore"
-                  className="inline-flex min-h-11 items-center text-sm font-semibold text-[#ff5263] underline-offset-4 transition-colors hover:underline"
-                >
-                  Take the visual tour
-                </Link>
-              </div>
-
-              <div className="mt-12 flex flex-wrap items-center gap-x-12 gap-y-6">
-                <div>
-                  <p className="font-display text-4xl font-bold leading-none text-white sm:text-5xl">2,000+</p>
-                  <p className="mt-2 text-[11px] uppercase tracking-[0.18em] text-[#b7aa9c]">Happy clients</p>
-                </div>
-                <div className="flex items-center gap-3">
-                  <div className="flex text-[#ff5263]" aria-label="5 out of 5 stars">
-                    {[1, 2, 3, 4, 5].map((star) => (
-                      <Star key={star} className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
-                    ))}
-                  </div>
-                  <p className="text-sm text-[#d0c5b9]">Loved by our regulars</p>
-                </div>
-              </div>
-            </FadeIn>
+      <main id="main-content" className="min-h-screen overflow-hidden bg-[#f7f3ec]">
+        <section className="relative overflow-hidden bg-[#f7f3ec] pt-20 sm:pt-24">
+          <div className="absolute inset-x-0 top-0 h-[540px] md:hidden">
+            <Image src={heroImage} alt="" fill sizes="100vw" quality={80} className="object-cover object-center" />
+            <div className="absolute inset-0 bg-gradient-to-r from-[#171513]/90 via-[#171513]/75 to-[#171513]/55" />
           </div>
-
-          <div className="dark-panel border-t border-white/10 bg-[#0d0c0b]/60">
-            <div className="page-shell grid gap-8 py-12 sm:grid-cols-3">
-              {promises.map(({ icon: Icon, title, detail }) => (
-                <div key={title} className="flex items-start gap-4">
-                  <Icon className="mt-0.5 h-6 w-6 shrink-0 text-[#ff5263]" strokeWidth={1.7} aria-hidden="true" />
-                  <div>
-                    <p className="text-sm font-semibold text-white">{title}</p>
-                    <p className="mt-1 text-sm leading-6 text-[#b7aa9c]">{detail}</p>
-                  </div>
-                </div>
-              ))}
+          <div className="page-shell grid items-center gap-10 pb-12 pt-7 sm:gap-14 sm:pb-16 lg:grid-cols-[.95fr_1.05fr] lg:gap-16 lg:pt-10">
+            <div className="relative z-10 max-w-xl py-4 sm:py-8">
+              <p className="relative flex items-center gap-3 text-[11px] font-semibold uppercase tracking-[.22em] text-[#d7bf94] md:text-[#8a6b3e]"><span className="h-px w-8 bg-[#c4a36d]" />Uptown Hair · Birtamode</p>
+              <h1 className="relative mt-5 font-display text-[clamp(3rem,7vw,5.5rem)] font-medium leading-[.96] tracking-[-.04em] text-[#fffdf9] md:text-[#26201c]">Style,<br />made <span className="italic text-[#d7bf94] md:text-[#822b37]">personal.</span></h1>
+              <p className="relative mt-4 max-w-md text-base leading-7 text-[#f0e8df] md:mt-6 md:text-[#72675d]">Good hair is personal. We take time to listen, work with your hair, and shape a look that fits your everyday.</p>
+              <div className="mt-5 flex flex-wrap items-center gap-3 md:mt-7">
+                <Link href="/book" className="inline-flex min-h-12 items-center gap-2 rounded-md bg-[#822b37] px-6 text-sm font-semibold text-[#fffdf9] transition-colors hover:bg-[#69232e]">Book an appointment <ArrowRight className="arrow-motion h-4 w-4" /></Link>
+                <Link href="/services" className="inline-flex min-h-12 items-center rounded-md border border-white/45 px-5 text-sm font-semibold text-[#fffdf9] transition-colors hover:border-white hover:bg-white/10 md:border-[#d1c6b7] md:text-[#26201c] md:hover:border-[#822b37] md:hover:text-[#69232e]">Explore services</Link>
+              </div>
+              <Link href="/consultation" className="relative mt-2 inline-flex min-h-11 items-center gap-2 text-sm font-medium text-[#f0e8df] underline decoration-white/40 underline-offset-4 hover:text-white md:mt-5 md:text-[#72675d] md:decoration-[#d1c6b7] md:hover:text-[#69232e]">Not sure what suits you? Take the style consultation <ArrowRight className="arrow-motion h-4 w-4" /></Link>
+            </div>
+            <div className="relative mx-auto hidden w-full max-w-[620px] md:block lg:justify-self-end">
+              <div className="relative aspect-[5/4] overflow-hidden rounded-sm bg-[#e7ded2] sm:aspect-[6/5] lg:aspect-[4/3]">
+                <Image src={heroImage} alt="A barber working carefully on a client's haircut" fill priority sizes="(max-width: 1024px) 100vw, 55vw" quality={82} className="object-cover object-center transition-transform duration-700 hover:scale-[1.025]" />
+              </div>
+              <div className="motion-lift relative mx-4 -mt-8 flex items-start gap-3 border border-[#ded5c8] bg-[#fffdf8] p-4 shadow-[0_10px_28px_rgba(36,33,30,.08)] sm:absolute sm:bottom-6 sm:left-0 sm:mx-0 sm:max-w-[340px] sm:translate-x-[-1.5rem] sm:p-5">
+                <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#8a6b3e]" />
+                <div><p className="text-sm font-semibold text-[#24211e]">Find us in Birtamode</p><p className="mt-1 text-xs leading-5 text-[#645b50]">Ratan Complex, Bhadrapur Bus Stand</p><a href={salonBrand.mapUrl} target="_blank" rel="noreferrer" className="mt-2 inline-flex min-h-8 items-center gap-1 text-xs font-semibold text-[#8e1c2c] hover:underline">Get directions <ArrowRight className="h-3 w-3" /></a></div>
+              </div>
+            </div>
+          </div>
+          <div className="border-y border-[#ded5c8] bg-[#eee7dc]">
+            <div className="page-shell grid gap-0 sm:grid-cols-3">
+              {servicePromises.map(({ icon: Icon, title, detail }, index) => <FadeIn key={title} delay={index * 0.06} className={`flex items-start gap-3 py-5 sm:px-5 sm:py-6 ${index > 0 ? "border-t border-[#e1d7ca] sm:border-l sm:border-t-0" : "sm:pl-0"}`}><Icon className="mt-0.5 h-5 w-5 shrink-0 text-[#8a6b3e] transition-transform duration-200 hover:-rotate-6" strokeWidth={1.7} /><div><p className="text-sm font-semibold text-[#26201c]">{title}</p><p className="mt-1 text-sm leading-6 text-[#72675d]">{detail}</p></div></FadeIn>)}
             </div>
           </div>
         </section>
 
-        {/* Services */}
-        <section id="services" className="bg-[#0d0c0b] py-20 sm:py-24">
-          <div className="page-shell">
-            <div className="mx-auto max-w-2xl text-center">
-              <p className="text-xs font-bold uppercase tracking-[0.22em] text-[#ff5263]">Our services</p>
-              <h2 className="mt-3 font-display text-3xl font-bold text-white sm:text-4xl">Services we offer</h2>
-              <p className="mt-4 text-sm leading-7 text-[#b7aa9c]">
-                Clear pricing, honest recommendations, and a service for every hair goal.
-              </p>
-            </div>
+        <section className="page-shell py-20 sm:py-24" aria-labelledby="services-heading">
+          <FadeIn className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
+            <div className="max-w-xl"><p className="text-[11px] font-semibold uppercase tracking-[.22em] text-[#8a6b3e]">The menu</p><h2 id="services-heading" className="mt-3 font-display text-3xl font-medium tracking-tight text-[#26201c] sm:text-4xl">Find your service</h2><p className="mt-3 text-sm leading-6 text-[#72675d]">From a clean-up to a complete change, there’s time to talk through what works for you.</p></div>
+            <Link href="/services" className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-[#69232e] hover:underline">View the full menu <ArrowRight className="h-4 w-4" /></Link>
+          </FadeIn>
+          <FadeIn className="mt-9" delay={0.08}>
+            {loadingServices ? <LoadingGrid count={3} label="Loading services" /> : serviceError ? <div role="alert" className="rounded-lg border border-[#ded5c8] bg-[#fffdf8] px-6 py-8"><h3 className="font-semibold text-[#24211e]">Services are temporarily unavailable</h3><p className="mt-2 text-sm text-[#645b50]">Try again, or call us and we’ll be happy to help.</p><div className="mt-4 flex flex-wrap gap-3"><button type="button" onClick={() => setRetryCount((count) => count + 1)} className="min-h-11 rounded-md bg-[#a82436] px-5 text-sm font-semibold text-white">Try again</button><a href={`tel:${salonBrand.phone}`} className="inline-flex min-h-11 items-center gap-2 px-3 text-sm font-semibold text-[#8e1c2c]"><Phone className="h-4 w-4" />{salonBrand.phoneDisplay}</a></div></div> : featuredServices.length === 0 ? <div className="rounded-lg border border-[#ded5c8] bg-[#fffdf8] p-8 text-sm text-[#645b50]">Our service menu is being updated. Call us for current availability and pricing.</div> : <div className="grid gap-4 md:grid-cols-3">{featuredServices.map((service) => <Link key={service.id} href={`/book?service=${service.id}`} className="group overflow-hidden rounded-lg border border-[#ded5c8] bg-[#fffdf8] transition duration-200 hover:-translate-y-0.5 hover:border-[#c8b6a6] hover:shadow-[0_12px_30px_rgba(61,46,32,.08)]"><div className="relative aspect-[16/10] overflow-hidden"><Image src={service.image} alt={service.name} fill sizes="(max-width: 768px) 100vw, 33vw" className="object-cover transition-transform duration-500 group-hover:scale-[1.03]" /></div><div className="p-5"><div className="flex items-start justify-between gap-3"><h3 className="font-display text-xl font-medium text-[#24211e]">{service.name}</h3><span className="whitespace-nowrap text-sm font-semibold text-[#8e1c2c]">{formatCurrency(service.price)}</span></div><p className="mt-2 min-h-12 text-sm leading-6 text-[#645b50]">{service.description}</p><div className="mt-4 flex items-center justify-between border-t border-[#ece5db] pt-3 text-xs text-[#645b50]"><span className="inline-flex items-center gap-1.5"><Clock3 className="h-3.5 w-3.5" />{service.durationMinutes} minutes</span><span className="inline-flex items-center gap-1 font-semibold text-[#8e1c2c]">Choose service <ArrowRight className="h-3.5 w-3.5" /></span></div></div></Link>)}</div>}
+          </FadeIn>
+        </section>
 
-            <div className="mt-12">
-              {loadingServices ? (
-                <LoadingGrid count={6} label="Loading popular services" />
-              ) : serviceError ? (
-                <div role="alert" className="rounded-lg border border-[#ded5c8] bg-[#fffdf8] px-6 py-10 text-center">
-                  <h3 className="text-lg font-semibold text-white">Services are temporarily unavailable</h3>
-                  <p className="mt-2 text-sm text-[#d0c5b9]">Please try again. You can still call the salon to book.</p>
-                  <div className="mt-5 flex flex-wrap justify-center gap-3">
-                    <button
-                      type="button"
-                      onClick={() => setRetryCount((count) => count + 1)}
-                      className="min-h-11 rounded-lg bg-[#d7192d] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#a30e21]"
-                    >
-                      Try again
-                    </button>
-                    <a
-                      href={`tel:${salonBrand.phone}`}
-                      className="inline-flex min-h-11 items-center rounded-lg border border-[#51483e] px-5 py-2.5 text-sm font-semibold text-[#d0c5b9] hover:border-[#d7192d]"
-                    >
-                      Call {salonBrand.phoneDisplay}
-                    </a>
-                  </div>
-                </div>
-              ) : visibleServices.length === 0 ? (
-                <div className="rounded-lg border border-[#ded5c8] bg-white px-6 py-12 text-center">
-                  <p className="text-lg font-semibold text-white">No services are listed right now.</p>
-                  <p className="mt-2 text-sm text-[#b7aa9c]">Please check back soon or contact the salon.</p>
-                </div>
-              ) : (
-                <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-                  {visibleServices.map((service) => (
-                    <Link
-                      key={service.id}
-                      href={`/book?service=${service.id}`}
-                      className="group glass-card flex h-full flex-col overflow-hidden rounded-lg"
-                    >
-                      <div className="relative aspect-[4/3] overflow-hidden">
-                        <Image
-                          src={service.image}
-                          alt={service.name}
-                          fill
-                          sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-                          className="object-cover transition-transform duration-500 group-hover:scale-105"
-                        />
-                      </div>
-                      <div className="flex flex-1 flex-col p-5">
-                        <h3 className="font-semibold text-white">{service.name}</h3>
-                        <p className="mt-2 flex-1 text-sm leading-6 text-[#b7aa9c]">{service.description}</p>
-                        <div className="mt-5 flex items-center justify-between border-t border-[#ded5c8] pt-4">
-                          <div>
-                            <p className="text-lg font-bold text-[#ff5263]">{formatCurrency(service.price)}</p>
-                            <p className="mt-0.5 inline-flex items-center gap-1 text-xs text-[#b7aa9c]">
-                              <Clock3 className="h-3 w-3" aria-hidden="true" /> {service.durationMinutes} min
-                            </p>
-                          </div>
-                          <span className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-white">
-                            Book <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                          </span>
-                        </div>
-                      </div>
-                    </Link>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            <div className="mt-10 text-center">
-              <Link
-                href="/services"
-                className="inline-flex min-h-12 items-center rounded-lg border border-[#51483e] px-8 text-sm font-semibold text-white transition-colors hover:border-[#d7192d]"
-              >
-                View all services &amp; pricing
-              </Link>
-            </div>
+        <section className="border-y border-[#ded5c8] bg-[#eee7dc] py-16 sm:py-20">
+          <div className="page-shell grid gap-10 lg:grid-cols-[1fr_.8fr] lg:items-center">
+            <FadeIn><div><p className="text-xs font-semibold uppercase tracking-[.18em] text-[#822b37]">A little about us</p><h2 className="mt-3 max-w-lg font-display text-3xl font-medium leading-tight text-[#26201c] sm:text-4xl">Good style starts with listening.</h2><p className="mt-4 max-w-xl text-sm leading-7 text-[#72675d]">Bring a reference photo, describe your routine, or tell us what you’d like to change. We’ll talk through the options together before the first cut.</p><Link href="/about" className="mt-6 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-[#69232e] hover:underline">Meet the salon <ArrowRight className="h-4 w-4" /></Link></div></FadeIn>
+            <FadeIn delay={0.1}><div className="rounded-lg border border-[#ded5c8] bg-[#fffdf8] p-6 transition-[box-shadow,transform] duration-300 hover:-translate-y-1 hover:shadow-[0_14px_34px_rgba(36,33,30,.09)] sm:p-8"><h3 className="font-display text-2xl font-medium text-[#24211e]">Plan your visit</h3><div className="mt-5 space-y-4 text-sm text-[#645b50]"><p className="flex items-start gap-3"><MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#a82436]" /><span>Ratan Complex, Bhadrapur Bus Stand,<br />Birtamode, Jhapa, Nepal</span></p><div className="flex items-start gap-3"><Clock3 className="mt-0.5 h-4 w-4 shrink-0 text-[#a82436]" /><div className="space-y-1">{salonHours.map((item) => <p key={item.days}><span className="font-medium text-[#24211e]">{item.days}:</span> {item.hours}</p>)}</div></div><p className="pl-7 text-xs">Hours may change on special occasions.</p></div><div className="mt-6 flex flex-wrap gap-3 border-t border-[#ece5db] pt-5"><a href={salonBrand.mapUrl} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center gap-2 rounded-md bg-[#24211e] px-4 text-sm font-semibold text-white hover:bg-[#3b352f]">Get directions <ArrowRight className="h-4 w-4" /></a><a href={`tel:${salonBrand.phone}`} className="inline-flex min-h-11 items-center gap-2 px-3 text-sm font-semibold text-[#8e1c2c]"><Phone className="h-4 w-4" />Call the salon</a></div></div></FadeIn>
           </div>
         </section>
 
-        {/* About */}
-        <section className="border-y border-[#2e2b26] bg-[#141312] py-20 sm:py-24">
-          <div className="page-shell grid items-center gap-12 lg:grid-cols-2">
-            <div>
-              <p className="text-xs font-bold uppercase tracking-[0.22em] text-[#ff5263]">About us</p>
-              <h2 className="mt-3 font-display text-3xl font-bold text-white sm:text-4xl">
-                Precision. Style. Confidence.
-              </h2>
-              <p className="mt-5 max-w-xl text-base leading-7 text-[#b7aa9c]">
-                At {salonBrand.name}, a great haircut is more than a service — it&apos;s an experience.
-                Our stylists combine skill, care, and attention to detail so you leave looking and feeling your best.
-              </p>
-              <div className="mt-9 grid grid-cols-2 gap-y-7 border-y border-[#ded5c8] py-7 sm:grid-cols-4">
-                {[
-                  { value: "3+", label: "Years in Birtamode" },
-                  { value: "2,000+", label: "Happy clients" },
-                  { value: "4", label: "Expert stylists" },
-                  { value: "15+", label: "Services" },
-                ].map((stat) => (
-                  <div key={stat.label}>
-                    <p className="font-display text-3xl font-bold text-[#ff5263]">{stat.value}</p>
-                    <p className="mt-1 text-xs uppercase tracking-[0.1em] text-[#b7aa9c]">{stat.label}</p>
-                  </div>
-                ))}
-              </div>
-              <Link
-                href="/about"
-                className="mt-8 inline-flex min-h-12 items-center gap-2 rounded-lg border border-[#d7192d] px-7 text-sm font-semibold text-[#ff5263] transition-colors hover:bg-[#d7192d]/10"
-              >
-                More about us <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              </Link>
-            </div>
-
-            <div className="rounded-lg border border-[#ded5c8] bg-white p-6 sm:p-8">
-              <h3 className="font-display text-2xl font-bold text-white sm:text-3xl">
-                Legends are made in the chair.
-              </h3>
-              <p className="mt-4 text-sm leading-7 text-[#b7aa9c]">
-                Bring us your idea, your inspiration photo, or just a vague feeling. We&apos;ll talk through what works
-                for your hair, your routine, and the look you want to leave with.
-              </p>
-              <div className="mt-8 space-y-4 text-sm text-[#d0c5b9]">
-                <p className="flex items-start gap-3">
-                  <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#ff5263]" aria-hidden="true" />
-                  Ratan Complex, Bhadrapur Bus Stand, Birtamode
-                </p>
-                <p className="flex items-start gap-3">
-                  <Clock3 className="mt-0.5 h-4 w-4 shrink-0 text-[#ff5263]" aria-hidden="true" />
-                  Open daily with extended weekend hours
-                </p>
-              </div>
-              <Link
-                href="/contact"
-                className="mt-8 inline-flex min-h-11 items-center text-sm font-semibold text-[#ff5263] hover:underline"
-              >
-                Get directions or contact us <ArrowRight className="ml-2 h-4 w-4" aria-hidden="true" />
-              </Link>
-            </div>
-          </div>
-        </section>
-
-        {/* Final CTA */}
-        <section className="bg-[#0d0c0b] py-16 text-center">
-          <div className="page-shell">
-            <h2 className="font-display text-2xl font-bold text-white sm:text-3xl">Ready for your next look?</h2>
-            <p className="mx-auto mt-3 max-w-xl text-sm leading-7 text-[#b7aa9c]">
-              Choose a service, pick a time, and we&apos;ll take care of the rest.
-            </p>
-            <Link
-              href="/book"
-              className="mt-7 inline-flex min-h-12 items-center gap-2 rounded-lg bg-[#d7192d] px-7 text-sm font-semibold text-white transition-colors hover:bg-[#a30e21]"
-            >
-              Book an appointment <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </Link>
-          </div>
-        </section>
+        <section className="dark-panel bg-[#26201c] py-14 text-center text-[#fffdf9] sm:py-16"><FadeIn className="page-shell"><p className="text-xs font-semibold uppercase tracking-[.18em] text-[#d8b67d]">Whenever you’re ready</p><h2 className="mt-3 font-display text-3xl font-medium sm:text-4xl">Make time for yourself.</h2><p className="mx-auto mt-3 max-w-lg text-sm leading-6 text-[#d2c8bd]">Choose a service and a time that works for you. We’ll take it from there.</p><Link href="/book" className="mt-6 inline-flex min-h-12 items-center gap-2 rounded-md bg-[#822b37] px-6 text-sm font-semibold text-[#fffdf9] transition-colors hover:bg-[#69232e]">Book an appointment <ArrowRight className="h-4 w-4" /></Link><p className="mt-4 text-xs text-[#d2c8bd]">Questions? <Link href="/contact" className="underline underline-offset-4 hover:text-white">Contact the salon</Link></p></FadeIn></section>
       </main>
-
     </PublicPageChrome>
   );
 }

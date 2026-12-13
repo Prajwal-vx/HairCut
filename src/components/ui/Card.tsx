@@ -21,7 +21,7 @@ export function Card({
   }[variant];
 
   const hoverStyles = hoverable
-    ? "transition-colors hover:border-[#b41429]/40"
+    ? "motion-lift hover:border-[#b41429]/40"
     : "";
 
   return (
