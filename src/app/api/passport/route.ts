@@ -1,8 +1,9 @@
+import { withDatabaseRoute, withReadDatabaseRoute, readDatabase, writeDatabase } from "@/lib/db";
 import { NextResponse } from "next/server";
-import { readDatabase, writeDatabase } from "@/lib/db";
 import { validateOrigin } from "@/lib/auth";
 import { getRequestIdentity } from "@/lib/request-auth";
 import { HairPassport } from "@/lib/types";
+import { createId } from "@/lib/ids";
 
 const VALID_HAIR_TEXTURES = new Set(["straight", "wavy", "curly", "coily"]);
 const VALID_HAIR_DENSITY = new Set(["thin", "medium", "thick"]);
@@ -51,7 +52,7 @@ function validatePassportFields(body: Record<string, unknown>): string | null {
   return null;
 }
 
-export async function GET(req: Request) {
+async function getHandler(req: Request) {
   const identity = await getRequestIdentity(req);
   if (!identity) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
@@ -64,13 +65,27 @@ export async function GET(req: Request) {
   return NextResponse.json({ passport });
 }
 
-export async function POST(req: Request) {
+async function postHandler(req: Request) {
   if (!validateOrigin(req)) {
     return NextResponse.json({ error: "Invalid origin." }, { status: 403 });
   }
 
   const identity = await getRequestIdentity(req);
   if (!identity) return NextResponse.json({ error: "Please log in to create your Hair Passport." }, { status: 401 });
+
+  if (Number(req.headers.get("content-length") || 0) > 16_384) {
+    return NextResponse.json({ error: "Request is too large." }, { status: 413 });
+  }
+
+  let body: Record<string, unknown>;
+  try {
+    body = await req.json();
+  } catch {
+    return NextResponse.json({ error: "Invalid JSON body." }, { status: 400 });
+  }
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
+    return NextResponse.json({ error: "Invalid request body." }, { status: 400 });
+  }
 
   const db = readDatabase();
   if (!db.hairPassports) db.hairPassports = [];
@@ -80,19 +95,12 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "You already have a Hair Passport. Use PATCH to update it." }, { status: 409 });
   }
 
-  let body: Record<string, unknown>;
-  try {
-    body = await req.json();
-  } catch {
-    return NextResponse.json({ error: "Invalid JSON body." }, { status: 400 });
-  }
-
   const validationError = validatePassportFields(body);
   if (validationError) return NextResponse.json({ error: validationError }, { status: 400 });
 
   const now = new Date().toISOString();
   const passport: HairPassport = {
-    id: "pass-" + Date.now(),
+    id: createId("pass"),
     userId: identity.user.id,
     currentStyle: (body.currentStyle as string).trim(),
     sideLength: (body.sideLength as string).trim(),
@@ -123,7 +131,7 @@ export async function POST(req: Request) {
   return NextResponse.json({ success: true, passport }, { status: 201 });
 }
 
-export async function PATCH(req: Request) {
+async function patchHandler(req: Request) {
   if (!validateOrigin(req)) {
     return NextResponse.json({ error: "Invalid origin." }, { status: 403 });
   }
@@ -131,11 +139,17 @@ export async function PATCH(req: Request) {
   const identity = await getRequestIdentity(req);
   if (!identity) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
+  if (Number(req.headers.get("content-length") || 0) > 16_384) {
+    return NextResponse.json({ error: "Request is too large." }, { status: 413 });
+  }
   let body: Record<string, unknown>;
   try {
     body = await req.json();
   } catch {
     return NextResponse.json({ error: "Invalid JSON body." }, { status: 400 });
+  }
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
+    return NextResponse.json({ error: "Invalid request body." }, { status: 400 });
   }
 
   const db = readDatabase();
@@ -181,3 +195,9 @@ export async function PATCH(req: Request) {
 
   return NextResponse.json({ success: true, passport: updated });
 }
+
+export const GET = withReadDatabaseRoute(getHandler);
+
+export const POST = withDatabaseRoute(postHandler);
+
+export const PATCH = withDatabaseRoute(patchHandler);

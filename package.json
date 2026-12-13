@@ -7,7 +7,8 @@
     "build": "next build --webpack",
     "start": "next start",
     "lint": "eslint",
-    "security:test": "node --experimental-strip-types --test tests/security.test.mjs"
+    "setup:admin": "node src/scripts/setup-admin.mjs",
+    "security:test": "node --experimental-strip-types --test tests"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",
@@ -16,14 +17,15 @@
     "lucide-react": "^1.47.0",
     "next": "^16.4.0",
     "next-auth": "^4.24.15",
+    "pg": "^8.23.1",
     "react": "19.2.8",
     "react-dom": "19.2.8"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",
-    "@types/bcryptjs": "^2.4.6",
     "@types/jsonwebtoken": "^9.0.8",
     "@types/node": "^20",
+    "@types/pg": "^8.23.1",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",

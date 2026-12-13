@@ -1,8 +1,9 @@
+import { withDatabaseRoute, withReadDatabaseRoute, readDatabase, writeDatabase } from "@/lib/db";
 import { NextResponse } from "next/server";
-import { readDatabase, writeDatabase } from "@/lib/db";
 import { validateOrigin } from "@/lib/auth";
 import { canManageSalon, getRequestIdentity } from "@/lib/request-auth";
 import { GalleryPhoto, GalleryCategory } from "@/lib/types";
+import { createId } from "@/lib/ids";
 
 const VALID_CATEGORIES = new Set<GalleryCategory>(["Haircut", "Color", "Salon Event", "Before-After"]);
 const VALID_ASPECT_RATIOS = new Set(["square", "portrait", "landscape", "wide"]);
@@ -21,13 +22,14 @@ function isHttpUrl(value: unknown): value is string {
   }
 }
 
-export async function GET(req: Request) {
+async function getHandler(req: Request) {
   const db = readDatabase();
   const { searchParams } = new URL(req.url);
   const category = searchParams.get("category");
   const homeOnly = searchParams.get("home") === "true";
 
-  let photos = db.galleryPhotos;
+  // Sorting must not mutate the shared database object on a read-only request.
+  let photos = [...db.galleryPhotos];
   if (homeOnly) {
     photos = photos.filter((p) => p.showOnHome === true);
   }
@@ -36,12 +38,15 @@ export async function GET(req: Request) {
   }
 
   // Sort by displayOrder if present, otherwise by creation date
-  photos.sort((a, b) => (a.displayOrder || 999) - (b.displayOrder || 999));
+  photos.sort((a, b) => (a.displayOrder ?? 999) - (b.displayOrder ?? 999));
 
-  return NextResponse.json({ photos });
+  return NextResponse.json(
+    { photos },
+    { headers: { "Cache-Control": "public, max-age=15, stale-while-revalidate=60" } },
+  );
 }
 
-export async function POST(req: Request) {
+async function postHandler(req: Request) {
   // Origin validation for CSRF protection
   if (!validateOrigin(req)) {
     return NextResponse.json({ error: "Invalid origin." }, { status: 403 });
@@ -53,6 +58,9 @@ export async function POST(req: Request) {
   }
   const user = identity.user;
 
+  if (Number(req.headers.get("content-length") || 0) > 8192) {
+    return NextResponse.json({ error: "Request is too large." }, { status: 413 });
+  }
   let body: unknown;
   try {
     body = await req.json();
@@ -61,22 +69,26 @@ export async function POST(req: Request) {
   }
   if (!isRecord(body)) return NextResponse.json({ error: "Invalid request body." }, { status: 400 });
   const { imageUrl, caption, category, showOnHome, aspectRatio } = body;
-  if (!isHttpUrl(imageUrl) || typeof caption !== "string" || !caption.trim() || caption.length > 500 || typeof category !== "string" || !VALID_CATEGORIES.has(category as GalleryCategory)) {
-    return NextResponse.json({ error: "imageUrl, caption, and category are required." }, { status: 400 });
+  if (!isHttpUrl(imageUrl)) {
+    return NextResponse.json({ error: "Photo must use a supported HTTPS image URL." }, { status: 400 });
+  }
+  if (typeof caption !== "string" || !caption.trim() || caption.length > 500 || typeof category !== "string" || !VALID_CATEGORIES.has(category as GalleryCategory)) {
+    return NextResponse.json({ error: "A caption and valid category are required." }, { status: 400 });
   }
   if (showOnHome !== undefined && typeof showOnHome !== "boolean") return NextResponse.json({ error: "showOnHome must be a boolean." }, { status: 400 });
   if (aspectRatio !== undefined && (typeof aspectRatio !== "string" || !VALID_ASPECT_RATIOS.has(aspectRatio))) return NextResponse.json({ error: "Invalid aspect ratio." }, { status: 400 });
 
   const db = readDatabase();
+  const maxDisplayOrder = db.galleryPhotos.reduce((max, photo) => Math.max(max, photo.displayOrder ?? 0), 0);
   const newPhoto: GalleryPhoto = {
-    id: "gal-" + Date.now(),
+    id: createId("gal"),
     imageUrl,
     caption: caption.trim(),
     category: category as GalleryCategory,
     uploadedByAdminId: user.id,
     likesCount: 0,
     showOnHome: showOnHome ?? true,
-    displayOrder: 1,
+    displayOrder: maxDisplayOrder + 1,
     aspectRatio: (aspectRatio as GalleryPhoto["aspectRatio"]) || "portrait",
     createdAt: new Date().toISOString(),
   };
@@ -85,3 +97,7 @@ export async function POST(req: Request) {
   writeDatabase(db);
   return NextResponse.json({ success: true, photo: newPhoto });
 }
+
+export const GET = withReadDatabaseRoute(getHandler);
+
+export const POST = withDatabaseRoute(postHandler);

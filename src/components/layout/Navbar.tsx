@@ -1,40 +1,48 @@
 "use client";
-import React, { useState, useEffect, useSyncExternalStore } from "react";
+import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import Image from "next/image";
 import { motion, AnimatePresence } from "framer-motion";
-import { Menu, X, Scissors, Bell, User, ChevronDown, LogOut, Moon, Search, Sun } from "lucide-react";
+import {
+  ArrowRight,
+  Menu,
+  X,
+  Scissors,
+  Bell,
+  ChevronDown,
+} from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { useNotifications } from "@/context/NotificationContext";
 import { salonBrand } from "@/lib/branding";
+import {
+  actionIcons,
+  isActivePath,
+  mainNavLinks,
+} from "@/components/layout/navigation";
 
-const navLinks = [
-  { href: "/", label: "Home" },
-  { href: "/services", label: "Services" },
-  { href: "/consultation", label: "Style Diagnostic" },
-  { href: "/stylists", label: "Stylists" },
-  { href: "/gallery", label: "Gallery" },
-  { href: "/about", label: "About" },
-  { href: "/contact", label: "Contact" },
-];
-
-export default function Navbar() {
+export default function Navbar({ showAnnouncement = false }: { showAnnouncement?: boolean }) {
+  const router = useRouter();
+  const pathname = usePathname();
   const [isOpen, setIsOpen] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
-  const lightMode = useSyncExternalStore((onChange) => { window.addEventListener("uptown-theme-change", onChange); return () => window.removeEventListener("uptown-theme-change", onChange); }, () => localStorage.getItem("uptown-theme") === "light", () => false);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
   const { user, logout } = useAuth();
-  const { notifications, unreadCount } = useNotifications();
+  const { notifications, unreadCount, markAsRead } = useNotifications();
 
-  useEffect(() => {
-    const handler = () => setScrolled(window.scrollY > 20);
-    window.addEventListener("scroll", handler);
-    return () => window.removeEventListener("scroll", handler);
-  }, []);
+  // The main navigation is identical on every page. Users rely on muscle
+  // memory; hiding a destination on the home page breaks that expectation.
+  const visibleNavLinks = mainNavLinks;
+  // Home is reachable from the logo, so the explicit desktop links mirror the
+  // same source of truth used by the mobile menu without duplicating labels.
+  const desktopNavLinks = visibleNavLinks.filter((link) => link.href !== "/");
+
   useEffect(() => {
     const closeMenus = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
+        if (isOpen) menuButtonRef.current?.focus();
         setIsOpen(false);
         setUserMenuOpen(false);
         setNotifOpen(false);
@@ -42,79 +50,160 @@ export default function Navbar() {
     };
     window.addEventListener("keydown", closeMenus);
     return () => window.removeEventListener("keydown", closeMenus);
-  }, []);
-  useEffect(() => {
-    document.documentElement.dataset.theme = lightMode ? "light" : "dark";
-  }, [lightMode]);
-
-  const toggleTheme = () => {
-    const next = !lightMode;
-    document.documentElement.dataset.theme = next ? "light" : "dark";
-    localStorage.setItem("uptown-theme", next ? "light" : "dark");
-    window.dispatchEvent(new Event("uptown-theme-change"));
-  };
-
+  }, [isOpen]);
   const openSearch = () => {
     setIsOpen(false);
     window.dispatchEvent(new Event("uptown:open-search"));
   };
 
+  const closeAll = () => {
+    setIsOpen(false);
+    setUserMenuOpen(false);
+    setNotifOpen(false);
+  };
+
+  const SearchIcon = actionIcons.search;
+  const DashboardIcon = actionIcons.dashboard;
+  const BookIcon = actionIcons.book;
+  const AccountIcon = actionIcons.account;
+  const SettingsIcon = actionIcons.settings;
+  const LogoutIcon = actionIcons.logout;
+  const StarIcon = actionIcons.points;
+  const FlameIcon = actionIcons.streak;
+  const CrownIcon = actionIcons.owner;
+  const SignInIcon = actionIcons.signIn;
+
+  const notificationList = (
+    <>
+      <div className="flex items-center justify-between border-b border-[#2e2b26] px-4 py-3">
+        <p className="text-sm font-semibold text-white">Notifications</p>
+        {unreadCount > 0 && (
+          <button
+            type="button"
+            onClick={() => { void Promise.all(notifications.filter((n) => n.status !== "read").map((n) => markAsRead(n.id))); }}
+            className="min-h-11 rounded px-2 text-[11px] font-medium text-[#9e1e30] hover:underline"
+          >
+            Mark all read
+          </button>
+        )}
+      </div>
+      <div className="max-h-72 overflow-y-auto">
+        {notifications.length === 0 ? (
+          <p className="p-4 text-sm text-[#b7aa9c]">No notifications yet.</p>
+        ) : (
+          notifications.slice(0, 6).map((n) => (
+            <button
+              type="button"
+              key={n.id}
+              onClick={() => { if (n.status !== "read") void markAsRead(n.id); }}
+              className={`block w-full border-b border-[#2e2b26]/50 px-4 py-3 text-left transition-colors hover:bg-[#2e2b26]/30 ${n.status !== "read" ? "bg-[#822b37]/5" : ""}`}
+            >
+              {n.type === "35_day_reminder" && (
+                <span className="mb-1 inline-flex items-center gap-1 rounded-full bg-[#9e1e30]/20 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[#9e1e30]">
+                  <Scissors className="h-3 w-3" aria-hidden="true" /> Time for a Trim
+                </span>
+              )}
+              {(n.type === "booking_request" || n.type === "booking_request_received") && (
+                <span className="mb-1 inline-block rounded-full border border-amber-700/40 bg-amber-950/50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-300">
+                  {n.type === "booking_request" ? "New booking request" : "Awaiting confirmation"}
+                </span>
+              )}
+              {n.type === "booking_request_cancelled" && (
+                <span className="mb-1 inline-block rounded-full bg-[#2e2b26] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[#b7aa9c]">Request cancelled</span>
+              )}
+              {n.type === "booking_confirmed" && (
+                <span className="mb-1 inline-block rounded-full bg-[#822b37]/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[#9e1e30]">Appointment confirmed</span>
+              )}
+              {n.type === "booking_declined" && (
+                <span className="mb-1 inline-block rounded-full bg-red-950/50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-red-300">Appointment update</span>
+              )}
+              <p className="text-xs leading-relaxed text-[#f3efe6]">{n.message}</p>
+              <p className="mt-1 text-[10px] text-[#b7aa9c]">{new Date(n.sentAt).toLocaleDateString()}</p>
+            </button>
+          ))
+        )}
+      </div>
+      {notifications.length > 0 && (
+        <Link
+          href="/dashboard"
+          onClick={() => { setNotifOpen(false); closeAll(); }}
+          className="block px-4 py-3 text-center text-xs font-medium text-[#9e1e30] transition-colors hover:bg-[#2e2b26]/30"
+        >
+          View all in Dashboard →
+        </Link>
+      )}
+    </>
+  );
+
   return (
     <>
-      <motion.header
-        initial={{ y: -80 }}
-        animate={{ y: 0 }}
-        transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-        className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
-          scrolled
-            ? "bg-[#0d0c0b]/95 backdrop-blur-xl border-b border-[#2e2b26]"
-            : "bg-transparent"
-        }`}
+      {showAnnouncement && (
+        <div className="fixed inset-x-0 top-0 z-[60] h-11 border-b border-[#ded5c8] bg-[#fffdf8] px-4 sm:h-9">
+          <div className="mx-auto flex h-full max-w-7xl items-center justify-center gap-3 sm:justify-between">
+            <p className="hidden text-xs font-medium tracking-wide text-[#b7aa9c] sm:block">A little time for yourself, right here in Birtamode</p>
+            <span className="text-xs font-medium tracking-wide text-[#b7aa9c] sm:hidden">Your style, your way · Birtamode</span>
+            <Link href="/book" className="inline-flex min-h-11 items-center gap-2 text-xs font-semibold uppercase tracking-[.1em] text-[#9e1e30] transition-colors hover:text-white sm:text-[10px]">
+              Book your visit <ArrowRight className="h-3 w-3" />
+            </Link>
+          </div>
+        </div>
+      )}
+      <header
+        className={`fixed ${showAnnouncement ? "top-11 sm:top-9" : "top-0"} left-0 right-0 z-50 border-b border-[#ded5c8] bg-[#fffdf8]/96 shadow-[0_2px_12px_rgba(36,33,30,.04)] backdrop-blur transition-all duration-300`}
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between h-16 lg:h-20">
-            {/* Logo */}
-            <Link href="/" className="flex items-center gap-3 group">
-              <div className="relative w-10 h-10 rounded-full overflow-hidden border border-[#c5a880]/60 bg-[#c5a880] transform group-hover:rotate-3 transition-transform duration-300 shadow-lg shadow-black/20">
+          <div className="flex h-16 items-center justify-between">
+            {/* Logo always returns home */}
+            <Link href="/" aria-label={`${salonBrand.name} home`} title="Uptown Hair home" className="flex min-h-11 min-w-0 items-center gap-2 rounded-lg group sm:gap-3">
+              <div className="relative h-10 w-10 overflow-hidden rounded-full border border-[#822b37]/40 bg-[#fff1f3]">
                 <Image src={salonBrand.logoSrc} alt={`${salonBrand.name} logo`} width={40} height={40} className="w-full h-full object-cover" />
               </div>
               <div>
-                <span className="text-white font-display text-base sm:text-lg font-semibold tracking-wide leading-tight block">
-                  {salonBrand.name}
+                <span className="block max-w-[7rem] truncate whitespace-nowrap font-display text-base font-semibold leading-tight tracking-wide text-[#24211e] min-[420px]:max-w-[8rem] sm:max-w-none sm:text-lg">
+                  {showAnnouncement ? "Uptown Hair" : salonBrand.name}
                 </span>
-                <p className="text-[#c5a880] text-xs tracking-wide">{salonBrand.location}</p>
+                <p className="hidden text-xs tracking-wide text-[#9e1e30] sm:block">{salonBrand.location}</p>
               </div>
             </Link>
 
-            {/* Desktop Nav */}
-            <nav className="hidden lg:flex items-center gap-8">
-              {navLinks.map((link) => (
-                <Link
-                  key={link.href}
-                  href={link.href}
-                  className="text-[#e0d8cd] hover:text-[#c5a880] text-sm font-medium transition-colors duration-200 tracking-wide"
-                >
-                  {link.label}
-                </Link>
-              ))}
+            {/* Desktop nav — icon + label, active page highlighted */}
+            <nav aria-label="Main navigation" className="hidden lg:flex items-center gap-0.5 2xl:gap-1">
+              {desktopNavLinks.map((link) => {
+                const active = isActivePath(pathname, link.href);
+                return (
+                  <Link
+                    key={link.href}
+                    href={link.href}
+                    aria-current={active ? "page" : undefined}
+                    title={link.label}
+                    className={`group relative inline-flex min-h-11 items-center gap-1.5 rounded-md px-2 py-2 text-[11px] font-medium transition-colors hover:bg-[#f0e9de] hover:text-[#9e1e30] aria-[current=page]:bg-[#822b37]/10 aria-[current=page]:text-[#9e1e30] lg:px-3 lg:text-xs`}
+                  >
+                    <span>{link.label}</span>
+                    <span aria-hidden="true" className={`absolute inset-x-2.5 -bottom-1 h-0.5 origin-left rounded-full bg-[#822b37] transition-transform duration-200 ${active ? "scale-x-100" : "scale-x-0"}`} />
+                  </Link>
+                );
+              })}
             </nav>
 
             {/* Right side actions */}
-            <div className="hidden lg:flex items-center gap-4">
-              <button type="button" onClick={openSearch} aria-label="Search site" className="flex items-center gap-2 rounded-lg border border-[#2e2b26] px-3 py-2 text-[#a09080] transition-colors hover:border-[#c5a880] hover:text-[#c5a880]"><Search className="h-4 w-4" /><span className="text-xs">Search</span><kbd className="hidden xl:inline rounded border border-[#2e2b26] px-1 text-[10px]">?K</kbd></button>
-              <button type="button" onClick={toggleTheme} aria-label={lightMode ? "Switch to dark mode" : "Switch to light mode"} className="flex h-9 w-9 items-center justify-center rounded-full border border-[#2e2b26] text-[#a09080] transition-colors hover:border-[#c5a880] hover:text-[#c5a880]">{lightMode ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}</button>
+            <div className="hidden lg:flex items-center gap-1.5 2xl:gap-3">
+              <button type="button" onClick={openSearch} aria-label="Search site" title="Search site (Ctrl+K)" className="flex h-11 min-h-11 min-w-11 items-center justify-center gap-2 rounded-lg border border-[#2e2b26] px-3 py-2 text-[#b7aa9c] transition-colors hover:border-[#822b37] hover:text-[#9e1e30] 2xl:w-auto"><SearchIcon className="h-4 w-4" /><span className="hidden text-xs 2xl:inline">Search</span><kbd className="hidden rounded border border-[#2e2b26] px-1 text-[10px] 2xl:inline">Ctrl K</kbd></button>
               {user ? (
                 <>
-                  {/* Notification Bell */}
+                  {/* Notification bell */}
                   <div className="relative">
                     <button
+                      type="button"
                       onClick={() => setNotifOpen(!notifOpen)}
-                      aria-label="Open notifications"
-                      className="relative w-9 h-9 flex items-center justify-center rounded-full border border-[#2e2b26] hover:border-[#c5a880] transition-colors"
+                      aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : "Notifications"}
+                      title="Notifications"
+                      aria-expanded={notifOpen}
+                      aria-haspopup="true"
+                      className="relative flex h-11 w-11 items-center justify-center rounded-full border border-[#2e2b26] text-[#b7aa9c] transition-colors hover:border-[#822b37] hover:text-[#9e1e30]"
                     >
-                      <Bell className="w-4 h-4 text-[#a09080]" />
+                      <Bell className="h-4 w-4" />
                       {unreadCount > 0 && (
-                        <span className="absolute -top-1 -right-1 w-4 h-4 bg-[#c86d51] rounded-full text-white text-[10px] flex items-center justify-center font-bold">
+                        <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#822b37] px-1 text-[10px] font-bold text-[#fffdf8]">
                           {unreadCount}
                         </span>
                       )}
@@ -125,57 +214,39 @@ export default function Navbar() {
                           initial={{ opacity: 0, y: 8 }}
                           animate={{ opacity: 1, y: 0 }}
                           exit={{ opacity: 0, y: 8 }}
-                          className="absolute right-0 top-12 w-80 bg-[#1a1816] border border-[#2e2b26] rounded-xl shadow-2xl overflow-hidden"
+                          className="absolute right-0 top-12 w-80 max-w-[calc(100vw-2rem)] overflow-hidden rounded-xl border border-[#2e2b26] bg-[#fffdf8] shadow-lg"
                         >
-                          <div className="px-4 py-3 border-b border-[#2e2b26]">
-                            <p className="text-white font-semibold text-sm">Notifications</p>
-                          </div>
-                          <div className="max-h-72 overflow-y-auto">
-                            {notifications.length === 0 ? (
-                              <p className="text-[#78716c] text-sm p-4">No notifications yet.</p>
-                            ) : (
-                              notifications.slice(0, 6).map((n) => (
-                                <div key={n.id} className={`px-4 py-3 border-b border-[#2e2b26]/50 hover:bg-[#2e2b26]/30 transition-colors ${n.status !== "read" ? "bg-[#c5a880]/5" : ""}`}>
-                                  {n.type === "35_day_reminder" && (
-                                    <span className="inline-block text-[10px] bg-[#c86d51]/20 text-[#c86d51] px-2 py-0.5 rounded-full mb-1 font-semibold uppercase tracking-wide">
-                                      Time for a Trim 💈
-                                    </span>
-                                  )}
-                                  <p className="text-[#e0d8cd] text-xs leading-relaxed">{n.message}</p>
-                                  <p className="text-[#78716c] text-[10px] mt-1">{new Date(n.sentAt).toLocaleDateString()}</p>
-                                </div>
-                              ))
-                            )}
-                          </div>
-                          {notifications.length > 0 && (
-                            <Link href="/dashboard" className="block px-4 py-3 text-[#c5a880] text-xs font-medium hover:bg-[#2e2b26]/30 text-center">
-                              View all in Dashboard →
-                            </Link>
-                          )}
+                          {notificationList}
                         </motion.div>
                       )}
                     </AnimatePresence>
                   </div>
 
-                  {/* User Menu */}
+                  {/* Account menu */}
                   <div className="relative">
                     <button
+                      type="button"
                       onClick={() => setUserMenuOpen(!userMenuOpen)}
                       aria-label="Open account menu"
-                      className="flex items-center gap-2 pl-2 pr-3 py-1.5 rounded-full border border-[#2e2b26] hover:border-[#c5a880] transition-colors"
+                      title="Account menu"
+                      aria-expanded={userMenuOpen}
+                      aria-haspopup="true"
+                      className="flex min-h-11 items-center gap-2 rounded-full border border-[#2e2b26] py-1.5 pl-2 pr-2 transition-colors hover:border-[#822b37] 2xl:pr-3"
                     >
-                      <div className="relative w-7 h-7 rounded-full bg-[#c5a880] overflow-hidden flex items-center justify-center">
+                      <div className="relative flex h-7 w-7 items-center justify-center overflow-hidden rounded-full bg-[#822b37]">
                         {user.profilePhotoUrl ? (
-                          <Image src={user.profilePhotoUrl} alt={`${user.fullName} profile photo`} width={28} height={28} unoptimized className="w-full h-full object-cover" />
+                          <Image src={user.profilePhotoUrl} alt={`${user.fullName} profile photo`} width={28} height={28} unoptimized className="h-full w-full object-cover" />
                         ) : (
-                          <User className="w-4 h-4 text-[#141312]" />
+                          <AccountIcon className="h-4 w-4 text-[#fffdf8]" />
                         )}
                       </div>
-                      <span className="text-[#e0d8cd] text-sm font-medium">{user.fullName.split(" ")[0]}</span>
+                      <span className="hidden text-sm font-medium text-[#24211e] 2xl:inline">{user.fullName.split(" ")[0]}</span>
                       {user.styleStreak > 0 && (
-                        <span className="text-xs">🔥{user.styleStreak}</span>
+                        <span className="hidden items-center gap-0.5 text-xs text-[#9e1e30] 2xl:inline-flex" title={`${user.styleStreak} visit streak`}>
+                          <FlameIcon className="h-3.5 w-3.5" aria-hidden="true" /> {user.styleStreak}
+                        </span>
                       )}
-                      <ChevronDown className="w-3 h-3 text-[#78716c]" />
+                      <ChevronDown className="h-3 w-3 text-[#b7aa9c]" />
                     </button>
                     <AnimatePresence>
                       {userMenuOpen && (
@@ -183,28 +254,32 @@ export default function Navbar() {
                           initial={{ opacity: 0, y: 8 }}
                           animate={{ opacity: 1, y: 0 }}
                           exit={{ opacity: 0, y: 8 }}
-                          className="absolute right-0 top-12 w-56 bg-[#1a1816] border border-[#2e2b26] rounded-xl shadow-2xl overflow-hidden"
+                          className="absolute right-0 top-12 w-60 max-w-[calc(100vw-2rem)] overflow-hidden rounded-xl border border-[#2e2b26] bg-[#fffdf8] shadow-lg"
                         >
-                          <div className="px-4 py-3 border-b border-[#2e2b26]">
-                            <p className="text-white font-semibold text-sm">{user.fullName}</p>
-                            <p className="text-[#c5a880] text-xs">⭐ {user.loyaltyPoints} points</p>
+                          <div className="border-b border-[#2e2b26] px-4 py-3">
+                            <p className="truncate text-sm font-semibold text-[#24211e]">{user.fullName}</p>
+                            <p className="mt-1 inline-flex items-center gap-1.5 text-xs text-[#9e1e30]">
+                              <StarIcon className="h-3.5 w-3.5" aria-hidden="true" /> {user.loyaltyPoints} points
+                            </p>
                           </div>
-                          <Link href="/dashboard" className="flex items-center gap-3 px-4 py-3 text-[#e0d8cd] hover:bg-[#2e2b26]/40 text-sm transition-colors" onClick={() => setUserMenuOpen(false)}>
-                            <User className="w-4 h-4" /> My Dashboard
+                          <Link href="/dashboard" title="My dashboard" className="flex min-h-11 items-center gap-3 px-4 text-sm text-[#e0d8cd] transition-colors hover:bg-[#2e2b26]/40 hover:text-white" onClick={() => setUserMenuOpen(false)}>
+                            <DashboardIcon className="h-4 w-4 text-[#9e1e30]" aria-hidden="true" /> My Dashboard
                           </Link>
-                          <Link href="/book" className="flex items-center gap-3 px-4 py-3 text-[#e0d8cd] hover:bg-[#2e2b26]/40 text-sm transition-colors" onClick={() => setUserMenuOpen(false)}>
-                            <Scissors className="w-4 h-4" /> Book Appointment
+                          <Link href="/book" title="Book an appointment" className="flex min-h-11 items-center gap-3 px-4 text-sm text-[#e0d8cd] transition-colors hover:bg-[#2e2b26]/40 hover:text-white" onClick={() => setUserMenuOpen(false)}>
+                            <BookIcon className="h-4 w-4 text-[#9e1e30]" aria-hidden="true" /> Book Appointment
                           </Link>
                           {(user.role === "ADMIN" || user.role === "OWNER") && (
-                            <Link href="/admin" className="flex items-center gap-3 px-4 py-3 text-[#c5a880] hover:bg-[#2e2b26]/40 text-sm transition-colors" onClick={() => setUserMenuOpen(false)}>
-                              {user.role === "OWNER" ? "👑 Owner Studio" : "⚙️ Admin Panel"}
+                            <Link href="/admin" title="Salon admin portal" className="flex min-h-11 items-center gap-3 px-4 text-sm text-[#9e1e30] transition-colors hover:bg-[#2e2b26]/40" onClick={() => setUserMenuOpen(false)}>
+                              {user.role === "OWNER" ? <CrownIcon className="h-4 w-4" aria-hidden="true" /> : <SettingsIcon className="h-4 w-4" aria-hidden="true" />}
+                              {user.role === "OWNER" ? "Owner Studio" : "Admin Panel"}
                             </Link>
                           )}
                           <button
-                            onClick={() => { logout(); setUserMenuOpen(false); }}
-                            className="flex items-center gap-3 w-full px-4 py-3 text-[#c86d51] hover:bg-[#2e2b26]/40 text-sm transition-colors border-t border-[#2e2b26]"
+                            type="button"
+                            onClick={async () => { setUserMenuOpen(false); await logout(); router.push("/auth"); }}
+                            className="flex min-h-11 w-full items-center gap-3 border-t border-[#2e2b26] px-4 text-sm text-[#9e1e30] transition-colors hover:bg-[#2e2b26]/40"
                           >
-                            <LogOut className="w-4 h-4" /> Sign Out
+                            <LogoutIcon className="h-4 w-4" aria-hidden="true" /> Sign Out
                           </button>
                         </motion.div>
                       )}
@@ -212,36 +287,71 @@ export default function Navbar() {
                   </div>
                 </>
               ) : (
-                <Link
-                  href="/auth"
-                  className="text-sm text-[#e0d8cd] hover:text-[#c5a880] font-medium transition-colors"
-                >
-                  Sign In
+                <Link href="/auth" title="Sign in" className="inline-flex min-h-11 items-center gap-2 text-sm font-medium text-[#f3efe6] transition-colors hover:text-[#9e1e30]">
+                  <SignInIcon className="h-4 w-4" aria-hidden="true" /> <span className="hidden 2xl:inline">Sign In</span>
                 </Link>
               )}
 
               <Link
                 href="/book"
-                className="bg-[#c5a880] hover:bg-[#d4b898] text-[#141312] px-5 py-2.5 rounded-lg text-sm font-semibold transition-all duration-200 hover:shadow-lg hover:shadow-[#c5a880]/25"
+                title="Book an appointment"
+                className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-[#822b37] px-4 py-2.5 text-xs font-semibold text-[#fffdf8] transition-colors hover:bg-[#69232e] 2xl:px-5"
               >
-                Book Now
+                <BookIcon className="h-4 w-4" aria-hidden="true" /> Book Now
               </Link>
             </div>
 
-            {/* Mobile menu toggle */}
-            <button
-              aria-label={isOpen ? "Close navigation menu" : "Open navigation menu"}
-              aria-expanded={isOpen}
-              aria-controls="mobile-navigation"
-              className="lg:hidden w-9 h-9 flex items-center justify-center rounded-lg border border-[#2e2b26]"
-              onClick={() => setIsOpen(!isOpen)}
-            >
-              {isOpen ? <X className="w-5 h-5 text-white" /> : <Menu className="w-5 h-5 text-white" />}
-            </button>
+            {/* Mobile header actions: familiar icon-only controls with tooltips */}
+            <div className="flex items-center gap-1 lg:hidden sm:gap-1.5">
+              <button type="button" onClick={openSearch} aria-label="Search site" title="Search site" className="flex h-11 w-11 items-center justify-center rounded-lg border border-[#3d3932] text-[#b7aa9c] transition-colors hover:border-[#822b37] hover:text-[#9e1e30]">
+                <SearchIcon className="h-5 w-5" />
+              </button>
+              {user && (
+                <button
+                  type="button"
+                  onClick={() => setNotifOpen(!notifOpen)}
+                  aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : "Notifications"}
+                  title="Notifications"
+                  aria-expanded={notifOpen}
+                  aria-haspopup="true"
+                  className="relative flex h-11 w-11 items-center justify-center rounded-lg border border-[#3d3932] text-[#b7aa9c] transition-colors hover:border-[#822b37] hover:text-[#9e1e30]"
+                >
+                  <Bell className="h-5 w-5" />
+                  {unreadCount > 0 && (
+                    <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#822b37] px-1 text-[10px] font-bold text-[#fffdf8]">{unreadCount}</span>
+                  )}
+                </button>
+              )}
+              <button
+                ref={menuButtonRef}
+                aria-label={isOpen ? "Close navigation menu" : "Open navigation menu"}
+                title={isOpen ? "Close menu" : "Open menu"}
+                aria-expanded={isOpen}
+                aria-controls="mobile-navigation"
+                className="flex h-11 w-11 items-center justify-center rounded-lg border border-[#3d3932] text-[#b7aa9c] transition-colors hover:border-[#822b37] hover:text-[#9e1e30]"
+                onClick={() => { setNotifOpen(false); setIsOpen(!isOpen); }}
+              >
+                {isOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+              </button>
+            </div>
           </div>
         </div>
 
-        {/* Mobile Menu */}
+        {/* Mobile notification panel */}
+        <AnimatePresence>
+          {notifOpen && (
+            <motion.div
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: 8 }}
+              className="absolute left-4 right-4 top-16 z-50 overflow-hidden rounded-xl border border-[#2e2b26] bg-[#fffdf8] shadow-lg lg:hidden"
+            >
+              {notificationList}
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {/* Mobile menu */}
         <AnimatePresence>
           {isOpen && (
             <motion.div
@@ -249,46 +359,67 @@ export default function Navbar() {
               animate={{ height: "auto", opacity: 1 }}
               exit={{ height: 0, opacity: 0 }}
               transition={{ duration: 0.3 }}
-              className="lg:hidden overflow-hidden bg-[#141312] border-t border-[#2e2b26]"
+              className="overflow-hidden border-t border-[#2e2b26] bg-[#141312] lg:hidden"
               id="mobile-navigation"
             >
-              <div className="px-4 py-6 space-y-4">
+              <div className="max-h-[calc(100dvh-5rem)] overflow-y-auto px-4 py-4 pb-safe">
                 <div className="flex gap-2">
-                  <button type="button" onClick={openSearch} className="flex flex-1 items-center gap-2 rounded-lg border border-[#2e2b26] px-3 py-2 text-sm text-[#e0d8cd]"><Search className="h-4 w-4" /> Search site</button>
-                  <button type="button" onClick={toggleTheme} aria-label="Toggle color theme" className="rounded-lg border border-[#2e2b26] px-3 text-[#c5a880]">{lightMode ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}</button>
+                  <button type="button" onClick={openSearch} className="flex min-h-11 flex-1 items-center gap-2 rounded-lg border border-[#2e2b26] px-3 text-sm text-[#f3efe6]"><SearchIcon className="h-4 w-4" /> Search site</button>
                 </div>
-                {navLinks.map((link) => (
-                  <Link key={link.href} href={link.href} className="block text-[#e0d8cd] hover:text-[#c5a880] font-medium py-1 transition-colors" onClick={() => setIsOpen(false)}>
-                    {link.label}
-                  </Link>
-                ))}
-                <div className="pt-4 border-t border-[#2e2b26] space-y-3">
+                <nav aria-label="Main navigation" className="mt-4 space-y-1">
+                  {visibleNavLinks.map((link) => {
+                    const Icon = link.icon;
+                    const active = isActivePath(pathname, link.href);
+                    return (
+                      <Link
+                        key={link.href}
+                        href={link.href}
+                        aria-current={active ? "page" : undefined}
+                        onClick={() => setIsOpen(false)}
+                        className={`flex min-h-11 items-center gap-3 rounded-lg px-3 font-medium transition-colors hover:bg-[#f0e9de] hover:text-[#9e1e30] aria-[current=page]:bg-[#822b37]/10 aria-[current=page]:text-[#9e1e30] ${pathname === link.href ? "bg-[#822b37]/10 text-[#9e1e30]" : "text-[#f3efe6]"}`}
+                      >
+                        <Icon className="h-4 w-4 shrink-0 text-[#b7aa9c]" aria-hidden="true" />
+                        {link.label}
+                        {active && <span aria-hidden="true" className="ml-auto h-1.5 w-1.5 rounded-full bg-[#822b37]" />}
+                      </Link>
+                    );
+                  })}
+                </nav>
+                <div className="mt-3 space-y-1 border-t border-[#2e2b26] pt-3">
                   {user ? (
                     <>
                       {(user.role === "ADMIN" || user.role === "OWNER") && (
-                        <Link href="/admin" className="block text-[#c5a880] font-medium py-1" onClick={() => setIsOpen(false)}>
-                          {user.role === "OWNER" ? "👑 Owner Studio" : "⚙️ Admin Panel"}
+                        <Link href="/admin" onClick={() => setIsOpen(false)} className="flex min-h-11 items-center gap-3 px-3 font-medium text-[#9e1e30]">
+                          {user.role === "OWNER" ? <CrownIcon className="h-4 w-4" aria-hidden="true" /> : <SettingsIcon className="h-4 w-4" aria-hidden="true" />}
+                          {user.role === "OWNER" ? "Owner Studio" : "Admin Panel"}
                         </Link>
                       )}
-                      <Link href="/dashboard" className="block text-[#c5a880] font-medium py-1" onClick={() => setIsOpen(false)}>My Dashboard 🔥 {user.styleStreak}</Link>
-                      <button onClick={() => { logout(); setIsOpen(false); }} className="text-[#c86d51] text-sm">Sign Out</button>
+                      <Link href="/dashboard" onClick={() => setIsOpen(false)} className="flex min-h-11 items-center gap-3 px-3 font-medium text-[#9e1e30]">
+                        <DashboardIcon className="h-4 w-4" aria-hidden="true" /> My Dashboard
+                        {user.styleStreak > 0 && <span className="inline-flex items-center gap-0.5 text-xs text-[#9e1e30]"><FlameIcon className="h-3.5 w-3.5" aria-hidden="true" />{user.styleStreak}</span>}
+                      </Link>
+                      <button type="button" onClick={async () => { setIsOpen(false); await logout(); router.push("/auth"); }} className="flex min-h-11 items-center gap-3 px-3 text-sm text-[#9e1e30]">
+                        <LogoutIcon className="h-4 w-4" aria-hidden="true" /> Sign Out
+                      </button>
                     </>
                   ) : (
-                    <Link href="/auth" className="block text-[#e0d8cd] font-medium py-1" onClick={() => setIsOpen(false)}>Sign In</Link>
+                    <Link href="/auth" onClick={() => setIsOpen(false)} className="flex min-h-11 items-center gap-3 px-3 font-medium text-[#f3efe6]">
+                      <SignInIcon className="h-4 w-4" aria-hidden="true" /> Sign In
+                    </Link>
                   )}
-                  <Link href="/book" className="block bg-[#c5a880] text-[#141312] px-5 py-3 rounded-lg text-center font-semibold" onClick={() => setIsOpen(false)}>
-                    Book Now 💈
+                  <Link href="/book" onClick={() => setIsOpen(false)} className="mt-2 flex min-h-12 items-center justify-center gap-2 rounded-lg bg-[#822b37] px-5 py-3 text-center font-semibold text-[#fffdf8]">
+                    <BookIcon className="h-4 w-4" aria-hidden="true" /> Book an Appointment
                   </Link>
                 </div>
               </div>
             </motion.div>
           )}
         </AnimatePresence>
-      </motion.header>
+      </header>
 
-      {/* Close dropdowns on outside click */}
-      {(userMenuOpen || notifOpen) && (
-        <div className="fixed inset-0 z-40" onClick={() => { setUserMenuOpen(false); setNotifOpen(false); }} />
+      {/* Close menus on outside click */}
+      {(userMenuOpen || notifOpen || isOpen) && (
+        <div className="fixed inset-0 z-40" onClick={closeAll} aria-hidden="true" />
       )}
     </>
   );

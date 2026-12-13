@@ -15,11 +15,11 @@ export function Badge({
   ...props
 }: BadgeProps) {
   const variantStyles = {
-    gold: "bg-[#c5a880]/15 text-[#c5a880] border-[#c5a880]/30",
-    green: "bg-emerald-500/15 text-emerald-400 border-emerald-500/30",
-    red: "bg-red-500/15 text-red-400 border-red-500/30",
-    stone: "bg-stone-800 text-stone-300 border-stone-700",
-    blue: "bg-blue-500/15 text-blue-400 border-blue-500/30",
+    gold: "bg-[#fff1f3] text-[#9e1e30] border-[#b41429]/20",
+    green: "bg-emerald-50 text-emerald-700 border-emerald-200",
+    red: "bg-red-50 text-red-700 border-red-200",
+    stone: "bg-[#f0e9de] text-[#645b50] border-[#ded5c8]",
+    blue: "bg-blue-50 text-blue-700 border-blue-200",
   }[variant];
 
   const sizeStyles = {
@@ -29,7 +29,7 @@ export function Badge({
 
   return (
     <span
-      className={`inline-flex items-center gap-1 font-medium rounded-full border ${variantStyles} ${sizeStyles} ${className}`}
+      className={`inline-flex items-center gap-1 font-medium rounded-md border ${variantStyles} ${sizeStyles} ${className}`}
       {...props}
     >
       {children}
