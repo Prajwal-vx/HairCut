@@ -12,7 +12,16 @@ export interface RequestIdentity {
 export async function getRequestIdentity(req: Request): Promise<RequestIdentity | null> {
   const cookie = req.headers.get("cookie")?.match(/(?:^|;\s*)salon_token=([^;]+)/)?.[1];
   // Browser sessions are cookie-only. Never accept a bearer token supplied by client JS.
-  const tokenUser = getUserFromToken(cookie ? decodeURIComponent(cookie) : null);
+  let decodedCookie: string | null = null;
+  if (cookie) {
+    try {
+      decodedCookie = decodeURIComponent(cookie);
+    } catch {
+      // A malformed cookie must degrade to an anonymous request, not a 500.
+      decodedCookie = null;
+    }
+  }
+  const tokenUser = getUserFromToken(decodedCookie);
   if (tokenUser) return { user: tokenUser, provider: "password" };
 
   const session = await getServerSession(authOptions);

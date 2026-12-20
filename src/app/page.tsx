@@ -1,398 +1,107 @@
 "use client";
-import React, { useState, useEffect } from "react";
-import Link from "next/link";
+
+import { useEffect, useState } from "react";
 import Image from "next/image";
-import { motion } from "framer-motion";
-import HomeTestimonials from "@/app/home-testimonials";
-import { Scissors, ChevronRight, Sparkles, Compass } from "lucide-react";
-import Navbar from "@/components/layout/Navbar";
-import Footer from "@/components/layout/Footer";
-import MobileBookBar from "@/components/layout/MobileBookBar";
-import { FadeIn, AnimatedCounter } from "@/components/motion/FadeIn";
-import { useAuth } from "@/context/AuthContext";
+import Link from "next/link";
+import { ArrowRight, Clock3, MapPin, Phone, Scissors, ShieldCheck } from "lucide-react";
+import PublicPageChrome from "@/components/layout/PublicPageChrome";
+import { FadeIn } from "@/components/motion/FadeIn";
+import { LoadingGrid } from "@/components/ui/LoadingGrid";
+import { salonBrand, salonHours } from "@/lib/branding";
 import { formatCurrency } from "@/lib/utils";
-import type { GalleryPhoto } from "@/lib/types";
+import { salonService } from "@/services/salonService";
+import type { Service } from "@/lib/types";
 
-const heroImage = "https://images.unsplash.com/photo-1503951914875-452162b0f3f1?w=1600&auto=format&fit=crop&q=75";
+const heroImage = "https://images.unsplash.com/photo-1503951914875-452162b0f3f1?auto=format&fit=crop&w=1920&q=82";
 
-const serviceHighlights = [
-  { name: "Precision Barber Cut", category: "Short Cuts", price: 450, icon: "✂️", image: "https://images.unsplash.com/photo-1599351431202-1e0f0137899a?w=600&auto=format&fit=crop&q=80" },
-  { name: "Full Dimension Balayage", category: "Color", price: 4500, icon: "🎨", image: "https://images.unsplash.com/photo-1527799820374-dcf8d9d4a388?w=600&auto=format&fit=crop&q=80" },
-  { name: "Sculpted Beard & Razor Edge", category: "Beard Trim", price: 350, icon: "🪒", image: "https://images.unsplash.com/photo-1621605815971-fbc98d665033?w=600&auto=format&fit=crop&q=80" },
-  { name: "Keratin Smooth Gloss", category: "Treatments", price: 4200, icon: "✨", image: "https://images.unsplash.com/photo-1540555700478-4be289fbecef?w=600&auto=format&fit=crop&q=80" },
+const servicePromises = [
+  { icon: Scissors, title: "A cut that suits you", detail: "Talk through the look, upkeep, and finish before we get started." },
+  { icon: ShieldCheck, title: "Care in every detail", detail: "Thoughtful prep, clean tools, and time to get the details right." },
+  { icon: Clock3, title: "Book at your pace", detail: "Choose a service and request a time that works for your day." },
 ];
 
 export default function HomePage() {
-  const [homePhotos, setHomePhotos] = useState<GalleryPhoto[]>([]);
-  const { user } = useAuth();
-  const isOwner = user?.role === "OWNER";
+  const [services, setServices] = useState<Service[]>([]);
+  const [loadingServices, setLoadingServices] = useState(true);
+  const [serviceError, setServiceError] = useState(false);
+  const [retryCount, setRetryCount] = useState(0);
 
   useEffect(() => {
-    let active = true;
-    fetch("/api/gallery?home=true")
-      .then((res) => res.json())
-      .then((data) => {
-        if (active && data?.photos?.length > 0) {
-          setHomePhotos(data.photos);
-        }
-      })
-      .catch(() => {
-        // keep empty
-      });
-    return () => {
-      active = false;
+    let ignore = false;
+    const load = async () => {
+      setLoadingServices(true);
+      setServiceError(false);
+      try {
+        const data = await salonService.getServices();
+        if (!ignore) setServices(data.services || []);
+      } catch {
+        if (!ignore) setServiceError(true);
+      } finally {
+        if (!ignore) setLoadingServices(false);
+      }
     };
-  }, []);
+    void load();
+    return () => { ignore = true; };
+  }, [retryCount]);
+
+  const popularServices = services.filter((service) => service.popular).slice(0, 3);
+  const featuredServices = popularServices.length ? popularServices : services.slice(0, 3);
 
   return (
-    <>
-      <Navbar />
-      <MobileBookBar />
-      <main className="pb-24 lg:pb-0">
-
-        {/* HERO */}
-        <section className="relative min-h-[100svh] flex items-center justify-center overflow-hidden">
-          <div className="absolute inset-0">
-              <Image src={heroImage} alt="Modern salon interior at Uptown Hair in Birtamode" fill priority sizes="100vw" quality={75} className="object-cover" />
-              <div className="absolute inset-0 bg-gradient-to-b from-[#0d0c0b]/60 via-[#0d0c0b]/30 to-[#0d0c0b]" />
+    <PublicPageChrome>
+      <main id="main-content" className="min-h-screen overflow-hidden bg-[#f7f3ec]">
+        <section className="relative overflow-hidden bg-[#f7f3ec] pt-20 sm:pt-24">
+          <div className="absolute inset-x-0 top-0 h-[540px] md:hidden">
+            <Image src={heroImage} alt="" fill sizes="100vw" quality={80} className="object-cover object-center" />
+            <div className="absolute inset-0 bg-gradient-to-r from-[#171513]/90 via-[#171513]/75 to-[#171513]/55" />
           </div>
-
-          <div className="relative z-10 max-w-5xl mx-auto px-4 text-center pt-32">
-            <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3, duration: 0.8 }}>
-              <span className="inline-block text-[#c5a880] text-xs font-semibold tracking-wide mb-6 border border-[#c5a880]/30 px-4 py-2 rounded-full">
-                ✦ Ratan Complex · Birtamode, Nepal ✦
-              </span>
-            </motion.div>
-
-            <motion.h1 initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.5, duration: 1 }} className="text-5xl sm:text-6xl lg:text-6xl font-bold leading-[0.95] mb-6" style={{ fontFamily: "'Cormorant Garamond', serif" }}>
-              <span className="text-white">Where Every </span>
-              <span className="text-gold-gradient">Cut</span><br />
-              <span className="text-white">Tells a </span>
-              <span className="italic" style={{ color: "#c86d51" }}>Story</span>
-            </motion.h1>
-
-            <motion.p initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.8, duration: 0.8 }} className="text-[#b0a090] text-lg sm:text-xl max-w-2xl mx-auto mb-10 leading-relaxed">
-              Boutique barbershop meets modern salon — premium haircuts, expert colour, luxe beard grooming, and treatments crafted for everyone.
-            </motion.p>
-
-            <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 1, duration: 0.8 }} className="flex flex-col sm:flex-row items-center justify-center gap-4">
-              <Link href="/book" className="flex w-full sm:w-auto items-center justify-center gap-3 bg-[#c5a880] hover:bg-[#d4b898] text-[#141312] px-5 sm:px-8 py-4 rounded-xl font-bold text-base transition-all duration-300 shadow-xl shadow-[#c5a880]/30 hover:-translate-y-0.5">
-                <Scissors className="w-5 h-5" /> Book Your Appointment
-              </Link>
-              <Link href="/consultation" className="flex w-full sm:w-auto items-center justify-center gap-2 border border-[#c5a880]/60 hover:border-[#c5a880] text-[#f3efe6] px-5 sm:px-8 py-4 rounded-xl font-medium text-base transition-all duration-200 bg-[#1a1816]/80 hover:bg-[#c5a880]/15">
-                <Compass className="w-4 h-4 text-[#c5a880]" /> Face Shape Quiz <ChevronRight className="w-4 h-4" />
-              </Link>
-            </motion.div>
-
-            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.3, duration: 0.8 }} className="flex flex-wrap items-center justify-center gap-4 mt-12">
-              {["20-120 min sessions", "Loyalty Rewards", "Online Booking", "35-Day Reminders", "Owner-Curated Lookbook"].map((p) => (
-                <span key={p} className="text-[#78716c] text-sm border border-[#2e2b26] px-3 py-1.5 rounded-full">{p}</span>
-              ))}
-            </motion.div>
-          </div>
-
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.5 }} className="absolute bottom-10 left-1/2 -translate-x-1/2">
-            <motion.div animate={{ y: [0, 8, 0] }} transition={{ repeat: Infinity, duration: 2 }} className="w-6 h-10 border-2 border-[#c5a880]/40 rounded-full flex items-start justify-center pt-2">
-              <div className="w-1.5 h-3 bg-[#c5a880] rounded-full" />
-            </motion.div>
-          </motion.div>
-        </section>
-
-        {/* STATS BAR */}
-        <section className="bg-[#141312] border-y border-[#2e2b26] py-8">
-          <div className="max-w-6xl mx-auto px-4 grid grid-cols-2 lg:grid-cols-4 gap-8">
-            {[{ value: 3, suffix: "+", label: "Years in Birtamode" }, { value: 2000, suffix: "+", label: "Happy Clients" }, { value: 4, suffix: "", label: "Expert Stylists" }, { value: 15, suffix: "+", label: "Services Available" }].map((stat) => (
-              <div key={stat.label} className="text-center">
-                <p className="text-[#c5a880] text-3xl font-bold" style={{ fontFamily: "'Cormorant Garamond', serif" }}>
-                  <AnimatedCounter to={stat.value} suffix={stat.suffix} />
-                </p>
-                <p className="text-[#78716c] text-sm mt-1">{stat.label}</p>
+          <div className="page-shell grid items-center gap-10 pb-12 pt-7 sm:gap-14 sm:pb-16 lg:grid-cols-[.95fr_1.05fr] lg:gap-16 lg:pt-10">
+            <div className="relative z-10 max-w-xl py-4 sm:py-8">
+              <p className="relative flex items-center gap-3 text-[11px] font-semibold uppercase tracking-[.22em] text-[#d7bf94] md:text-[#8a6b3e]"><span className="h-px w-8 bg-[#c4a36d]" />Uptown Hair · Birtamode</p>
+              <h1 className="relative mt-5 font-display text-[clamp(3rem,7vw,5.5rem)] font-medium leading-[.96] tracking-[-.04em] text-[#fffdf9] md:text-[#26201c]">Style,<br />made <span className="italic text-[#d7bf94] md:text-[#822b37]">personal.</span></h1>
+              <p className="relative mt-4 max-w-md text-base leading-7 text-[#f0e8df] md:mt-6 md:text-[#72675d]">Good hair is personal. We take time to listen, work with your hair, and shape a look that fits your everyday.</p>
+              <div className="mt-5 flex flex-wrap items-center gap-3 md:mt-7">
+                <Link href="/book" className="inline-flex min-h-12 items-center gap-2 rounded-md bg-[#822b37] px-6 text-sm font-semibold text-[#fffdf9] transition-colors hover:bg-[#69232e]">Book an appointment <ArrowRight className="arrow-motion h-4 w-4" /></Link>
+                <Link href="/services" className="inline-flex min-h-12 items-center rounded-md border border-white/45 px-5 text-sm font-semibold text-[#fffdf9] transition-colors hover:border-white hover:bg-white/10 md:border-[#d1c6b7] md:text-[#26201c] md:hover:border-[#822b37] md:hover:text-[#69232e]">Explore services</Link>
               </div>
-            ))}
+              <Link href="/consultation" className="relative mt-2 inline-flex min-h-11 items-center gap-2 text-sm font-medium text-[#f0e8df] underline decoration-white/40 underline-offset-4 hover:text-white md:mt-5 md:text-[#72675d] md:decoration-[#d1c6b7] md:hover:text-[#69232e]">Not sure what suits you? Take the style consultation <ArrowRight className="arrow-motion h-4 w-4" /></Link>
+            </div>
+            <div className="relative mx-auto hidden w-full max-w-[620px] md:block lg:justify-self-end">
+              <div className="relative aspect-[5/4] overflow-hidden rounded-sm bg-[#e7ded2] sm:aspect-[6/5] lg:aspect-[4/3]">
+                <Image src={heroImage} alt="A barber working carefully on a client's haircut" fill priority sizes="(max-width: 1024px) 100vw, 55vw" quality={82} className="object-cover object-center transition-transform duration-700 hover:scale-[1.025]" />
+              </div>
+              <div className="motion-lift relative mx-4 -mt-8 flex items-start gap-3 border border-[#ded5c8] bg-[#fffdf8] p-4 shadow-[0_10px_28px_rgba(36,33,30,.08)] sm:absolute sm:bottom-6 sm:left-0 sm:mx-0 sm:max-w-[340px] sm:translate-x-[-1.5rem] sm:p-5">
+                <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#8a6b3e]" />
+                <div><p className="text-sm font-semibold text-[#24211e]">Find us in Birtamode</p><p className="mt-1 text-xs leading-5 text-[#645b50]">Ratan Complex, Bhadrapur Bus Stand</p><a href={salonBrand.mapUrl} target="_blank" rel="noreferrer" className="mt-2 inline-flex min-h-8 items-center gap-1 text-xs font-semibold text-[#8e1c2c] hover:underline">Get directions <ArrowRight className="h-3 w-3" /></a></div>
+              </div>
+            </div>
+          </div>
+          <div className="border-y border-[#ded5c8] bg-[#eee7dc]">
+            <div className="page-shell grid gap-0 sm:grid-cols-3">
+              {servicePromises.map(({ icon: Icon, title, detail }, index) => <FadeIn key={title} delay={index * 0.06} className={`flex items-start gap-3 py-5 sm:px-5 sm:py-6 ${index > 0 ? "border-t border-[#e1d7ca] sm:border-l sm:border-t-0" : "sm:pl-0"}`}><Icon className="mt-0.5 h-5 w-5 shrink-0 text-[#8a6b3e] transition-transform duration-200 hover:-rotate-6" strokeWidth={1.7} /><div><p className="text-sm font-semibold text-[#26201c]">{title}</p><p className="mt-1 text-sm leading-6 text-[#72675d]">{detail}</p></div></FadeIn>)}
+            </div>
           </div>
         </section>
 
-        {/* SERVICES HIGHLIGHTS */}
-        <section className="py-24 px-4 max-w-7xl mx-auto">
-          <FadeIn className="text-center mb-16">
-            <span className="text-[#c5a880] text-xs font-semibold tracking-[0.25em] uppercase">Our Craft</span>
-            <h2 className="text-4xl sm:text-5xl font-bold text-white mt-3" style={{ fontFamily: "'Cormorant Garamond', serif" }}>Services Built for Everyone</h2>
-            <p className="text-[#78716c] text-base mt-4 max-w-xl mx-auto">Six curated categories, countless ways to elevate your style.</p>
+        <section className="page-shell py-20 sm:py-24" aria-labelledby="services-heading">
+          <FadeIn className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
+            <div className="max-w-xl"><p className="text-[11px] font-semibold uppercase tracking-[.22em] text-[#8a6b3e]">The menu</p><h2 id="services-heading" className="mt-3 font-display text-3xl font-medium tracking-tight text-[#26201c] sm:text-4xl">Find your service</h2><p className="mt-3 text-sm leading-6 text-[#72675d]">From a clean-up to a complete change, there’s time to talk through what works for you.</p></div>
+            <Link href="/services" className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-[#69232e] hover:underline">View the full menu <ArrowRight className="h-4 w-4" /></Link>
           </FadeIn>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            {serviceHighlights.map((s, i) => (
-              <FadeIn key={s.name} delay={i * 0.1}>
-                <div className="group glass-card glass-card-hover rounded-2xl overflow-hidden">
-                  <div className="relative h-52 overflow-hidden">
-                    <Image src={s.image} alt={s.name} fill sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw" quality={72} className="object-cover group-hover:scale-105 transition-transform duration-500" />
-                    <div className="absolute inset-0 bg-gradient-to-t from-[#0d0c0b] via-transparent to-transparent" />
-                    <span className="absolute top-3 left-3 text-2xl">{s.icon}</span>
-                    <span className="absolute top-3 right-3 bg-[#c5a880]/20 text-[#c5a880] text-xs px-2 py-1 rounded-full border border-[#c5a880]/30">{s.category}</span>
-                  </div>
-                  <div className="p-5">
-                    <h3 className="text-white font-semibold text-base">{s.name}</h3>
-                    <div className="flex items-center justify-between mt-3">
-                      <span className="text-[#c5a880] font-bold">{formatCurrency(s.price)}</span>
-                      <Link href="/book" className="text-[#78716c] hover:text-[#c5a880] text-xs font-medium flex items-center gap-1 transition-colors">
-                        Book <ChevronRight className="w-3 h-3" />
-                      </Link>
-                    </div>
-                  </div>
-                </div>
-              </FadeIn>
-            ))}
-          </div>
-          <FadeIn className="text-center mt-10">
-            <Link href="/services" className="inline-flex items-center gap-2 border border-[#2e2b26] hover:border-[#c5a880] text-[#e0d8cd] px-6 py-3 rounded-xl text-sm font-medium transition-all">
-              View All 15 Services <ChevronRight className="w-4 h-4" />
-            </Link>
+          <FadeIn className="mt-9" delay={0.08}>
+            {loadingServices ? <LoadingGrid count={3} label="Loading services" /> : serviceError ? <div role="alert" className="rounded-lg border border-[#ded5c8] bg-[#fffdf8] px-6 py-8"><h3 className="font-semibold text-[#24211e]">Services are temporarily unavailable</h3><p className="mt-2 text-sm text-[#645b50]">Try again, or call us and we’ll be happy to help.</p><div className="mt-4 flex flex-wrap gap-3"><button type="button" onClick={() => setRetryCount((count) => count + 1)} className="min-h-11 rounded-md bg-[#a82436] px-5 text-sm font-semibold text-white">Try again</button><a href={`tel:${salonBrand.phone}`} className="inline-flex min-h-11 items-center gap-2 px-3 text-sm font-semibold text-[#8e1c2c]"><Phone className="h-4 w-4" />{salonBrand.phoneDisplay}</a></div></div> : featuredServices.length === 0 ? <div className="rounded-lg border border-[#ded5c8] bg-[#fffdf8] p-8 text-sm text-[#645b50]">Our service menu is being updated. Call us for current availability and pricing.</div> : <div className="grid gap-4 md:grid-cols-3">{featuredServices.map((service) => <Link key={service.id} href={`/book?service=${service.id}`} className="group overflow-hidden rounded-lg border border-[#ded5c8] bg-[#fffdf8] transition duration-200 hover:-translate-y-0.5 hover:border-[#c8b6a6] hover:shadow-[0_12px_30px_rgba(61,46,32,.08)]"><div className="relative aspect-[16/10] overflow-hidden"><Image src={service.image} alt={service.name} fill sizes="(max-width: 768px) 100vw, 33vw" className="object-cover transition-transform duration-500 group-hover:scale-[1.03]" /></div><div className="p-5"><div className="flex items-start justify-between gap-3"><h3 className="font-display text-xl font-medium text-[#24211e]">{service.name}</h3><span className="whitespace-nowrap text-sm font-semibold text-[#8e1c2c]">{formatCurrency(service.price)}</span></div><p className="mt-2 min-h-12 text-sm leading-6 text-[#645b50]">{service.description}</p><div className="mt-4 flex items-center justify-between border-t border-[#ece5db] pt-3 text-xs text-[#645b50]"><span className="inline-flex items-center gap-1.5"><Clock3 className="h-3.5 w-3.5" />{service.durationMinutes} minutes</span><span className="inline-flex items-center gap-1 font-semibold text-[#8e1c2c]">Choose service <ArrowRight className="h-3.5 w-3.5" /></span></div></div></Link>)}</div>}
           </FadeIn>
         </section>
 
-        {/* UNIQUE FEATURE: STYLE STREAK */}
-        <section className="py-20 px-4 bg-[#0f0e0d]">
-          <div className="max-w-6xl mx-auto grid lg:grid-cols-2 gap-12 items-center">
-            <FadeIn direction="right">
-              <span className="text-[#c86d51] text-xs font-semibold tracking-[0.25em] uppercase">Unique Feature</span>
-              <h2 className="text-4xl sm:text-5xl font-bold text-white mt-3 leading-tight" style={{ fontFamily: "'Cormorant Garamond', serif" }}>
-                Build Your <br /><span className="text-terracotta-gradient">Style Streak 🔥</span>
-              </h2>
-              <p className="text-[#78716c] text-base mt-5 leading-relaxed max-w-lg">
-                Come back within 35-40 days of your last cut to keep your streak alive. Each visit earns loyalty points, and every 4th consecutive visit unlocks a free add-on or discount.
-              </p>
-              <div className="mt-8 space-y-4">
-                {[{ icon: "🔥", text: "Streak Bonus Points — 20 extra on every return visit within the window" }, { icon: "🎁", text: "4th Visit Perk — Free beard trim, conditioning mask, or scalp treatment" }, { icon: "🏆", text: "Milestone Badges — Style Icon, Consistent Groomer, Ratan VIP Club" }, { icon: "📲", text: "Smart Reminder — Auto alert 35 days after your last cut" }].map((item) => (
-                  <div key={item.icon} className="flex items-start gap-3">
-                    <span className="text-xl">{item.icon}</span>
-                    <p className="text-[#b0a090] text-sm leading-relaxed">{item.text}</p>
-                  </div>
-                ))}
-              </div>
-              <div className="mt-8 flex items-center gap-4">
-                <Link href="/auth" className="bg-[#c86d51] hover:bg-[#d47a5e] text-white px-6 py-3 rounded-xl font-semibold text-sm transition-all shadow-lg shadow-[#c86d51]/25">Start Your Streak</Link>
-                <Link href="/dashboard" className="text-[#c5a880] text-sm font-medium hover:underline">View Dashboard →</Link>
-              </div>
-            </FadeIn>
-
-            <FadeIn direction="left" delay={0.2}>
-              <div className="glass-card rounded-3xl p-8 bg-streak-glow">
-                <div className="flex items-center justify-between mb-6">
-                  <div>
-                    <p className="text-[#78716c] text-sm">Your Style Streak</p>
-                    <p className="text-white text-5xl font-bold mt-1 flex items-center gap-2" style={{ fontFamily: "'Cormorant Garamond', serif" }}>
-                      3 <span className="flame-animated text-4xl">🔥</span>
-                    </p>
-                  </div>
-                  <div className="text-right">
-                    <p className="text-[#78716c] text-sm">Loyalty Points</p>
-                    <p className="text-[#c5a880] text-3xl font-bold mt-1" style={{ fontFamily: "'Cormorant Garamond', serif" }}>145</p>
-                  </div>
-                </div>
-                <div className="mb-6">
-                  <div className="flex justify-between text-xs text-[#78716c] mb-2">
-                    <span>Progress to Free Beard Trim</span><span>3/4 visits</span>
-                  </div>
-                  <div className="h-2 bg-[#2e2b26] rounded-full overflow-hidden">
-                    <motion.div initial={{ width: 0 }} animate={{ width: "75%" }} transition={{ duration: 1.5, delay: 0.5 }} className="h-full rounded-full" style={{ background: "linear-gradient(to right, #c86d51, #f29a7e)" }} />
-                  </div>
-                </div>
-                <div className="flex gap-3 mb-6">
-                  {[{ icon: "✂️", label: "Fresh Beginnings" }, { icon: "⏱️", label: "35-Day Precision" }].map((b) => (
-                    <div key={b.label} className="flex-1 bg-[#c5a880]/10 border border-[#c5a880]/20 rounded-xl p-3 text-center">
-                      <span className="text-2xl">{b.icon}</span>
-                      <p className="text-[#c5a880] text-xs mt-1 font-medium">{b.label}</p>
-                    </div>
-                  ))}
-                  <div className="flex-1 bg-[#78716c]/10 border border-dashed border-[#78716c]/30 rounded-xl p-3 text-center opacity-60">
-                    <span className="text-2xl">🔥</span>
-                    <p className="text-[#78716c] text-xs mt-1 font-medium">Style Icon</p>
-                  </div>
-                </div>
-                <div className="bg-[#c86d51]/10 border border-[#c86d51]/30 rounded-xl p-4 flex items-start gap-3">
-                  <span className="text-[#c86d51] text-lg">💈</span>
-                  <div>
-                    <p className="text-[#f0d0c0] text-sm font-semibold">Time for a Fresh Look!</p>
-                    <p className="text-[#c86d51] text-xs mt-0.5">37 days since last cut — visit now to keep your streak!</p>
-                  </div>
-                </div>
-              </div>
-            </FadeIn>
+        <section className="border-y border-[#ded5c8] bg-[#eee7dc] py-16 sm:py-20">
+          <div className="page-shell grid gap-10 lg:grid-cols-[1fr_.8fr] lg:items-center">
+            <FadeIn><div><p className="text-xs font-semibold uppercase tracking-[.18em] text-[#822b37]">A little about us</p><h2 className="mt-3 max-w-lg font-display text-3xl font-medium leading-tight text-[#26201c] sm:text-4xl">Good style starts with listening.</h2><p className="mt-4 max-w-xl text-sm leading-7 text-[#72675d]">Bring a reference photo, describe your routine, or tell us what you’d like to change. We’ll talk through the options together before the first cut.</p><Link href="/about" className="mt-6 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-[#69232e] hover:underline">Meet the salon <ArrowRight className="h-4 w-4" /></Link></div></FadeIn>
+            <FadeIn delay={0.1}><div className="rounded-lg border border-[#ded5c8] bg-[#fffdf8] p-6 transition-[box-shadow,transform] duration-300 hover:-translate-y-1 hover:shadow-[0_14px_34px_rgba(36,33,30,.09)] sm:p-8"><h3 className="font-display text-2xl font-medium text-[#24211e]">Plan your visit</h3><div className="mt-5 space-y-4 text-sm text-[#645b50]"><p className="flex items-start gap-3"><MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#a82436]" /><span>Ratan Complex, Bhadrapur Bus Stand,<br />Birtamode, Jhapa, Nepal</span></p><div className="flex items-start gap-3"><Clock3 className="mt-0.5 h-4 w-4 shrink-0 text-[#a82436]" /><div className="space-y-1">{salonHours.map((item) => <p key={item.days}><span className="font-medium text-[#24211e]">{item.days}:</span> {item.hours}</p>)}</div></div><p className="pl-7 text-xs">Hours may change on special occasions.</p></div><div className="mt-6 flex flex-wrap gap-3 border-t border-[#ece5db] pt-5"><a href={salonBrand.mapUrl} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center gap-2 rounded-md bg-[#24211e] px-4 text-sm font-semibold text-white hover:bg-[#3b352f]">Get directions <ArrowRight className="h-4 w-4" /></a><a href={`tel:${salonBrand.phone}`} className="inline-flex min-h-11 items-center gap-2 px-3 text-sm font-semibold text-[#8e1c2c]"><Phone className="h-4 w-4" />Call the salon</a></div></div></FadeIn>
           </div>
         </section>
 
-        {/* UNIQUE FEATURE: HAIRSTYLE & FACE SHAPE CONSULTATION CALLOUT */}
-        <section className="py-20 px-4">
-          <div className="max-w-6xl mx-auto glass-card rounded-3xl p-8 lg:p-12 border border-[#c5a880]/30 relative overflow-hidden bg-gradient-to-r from-[#181614] via-[#121110] to-[#1c1612]">
-            <div className="relative z-10 grid lg:grid-cols-3 gap-8 items-center">
-              <div className="lg:col-span-2">
-                <span className="text-[#c5a880] text-xs font-semibold tracking-[0.25em] uppercase inline-flex items-center gap-2">
-                  <Sparkles className="w-3.5 h-3.5" /> Interactive Salon Experience
-                </span>
-                <h2 className="text-3xl sm:text-5xl font-bold text-white mt-3 leading-tight" style={{ fontFamily: "'Cormorant Garamond', serif" }}>
-                  Not Sure Which Style Suits You?
-                </h2>
-                <p className="text-[#b0a090] text-base mt-4 max-w-xl leading-relaxed">
-                  Take our 60-second Face Shape & Hair Texture Consultation Quiz. Our smart diagnostic tool matches your jawline, density, and lifestyle with the exact right haircut and stylist specialist.
-                </p>
-                <div className="flex flex-wrap gap-4 mt-6">
-                  <Link
-                    href="/consultation"
-                    className="flex items-center gap-2 bg-[#c5a880] hover:bg-[#d4b898] text-[#141312] px-6 py-3.5 rounded-xl font-bold text-sm transition-all shadow-lg shadow-[#c5a880]/20"
-                  >
-                    <Compass className="w-4 h-4" /> Start Style Consultation Now
-                  </Link>
-                  <Link
-                    href="/stylists"
-                    className="flex items-center gap-2 border border-[#2e2b26] text-[#e0d8cd] px-5 py-3.5 rounded-xl text-sm font-medium hover:border-[#c5a880] transition-colors"
-                  >
-                    View Stylist Specialties
-                  </Link>
-                </div>
-              </div>
-              <div className="flex justify-center">
-                <div className="bg-[#141312] border border-[#c5a880]/30 rounded-2xl p-6 text-center max-w-xs shadow-2xl">
-                  <span className="text-4xl block mb-2">📐</span>
-                  <p className="text-white font-bold text-base">Face Shape Analysis</p>
-                  <p className="text-[#78716c] text-xs mt-1">Oval · Square · Round · Heart · Diamond</p>
-                  <div className="mt-4 pt-4 border-t border-[#2e2b26] text-left space-y-2">
-                    <p className="text-xs text-[#c5a880] flex items-center gap-1.5 font-medium">
-                      ✓ Instant Tailored Cut Suggestion
-                    </p>
-                    <p className="text-xs text-[#c5a880] flex items-center gap-1.5 font-medium">
-                      ✓ Best Matched Salon Stylist
-                    </p>
-                    <p className="text-xs text-[#c5a880] flex items-center gap-1.5 font-medium">
-                      ✓ Optimal Maintenance Window
-                    </p>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* DYNAMIC OWNER-CURATED LOOKBOOK GALLERY STRIP */}
-        <section className="py-16 overflow-hidden">
-          <FadeIn className="text-center mb-8 px-4">
-            <div className="flex items-center justify-center gap-2 mb-2">
-              <span className="text-[#c5a880] text-xs font-semibold tracking-[0.25em] uppercase">
-                Owner-Curated Lookbook
-              </span>
-              {isOwner && (
-                <Link href="/admin" className="text-xs bg-[#c5a880] text-[#141312] px-2 py-0.5 rounded-full font-bold">
-                  👑 Edit on Owner Studio
-                </Link>
-              )}
-            </div>
-            <h2 className="text-3xl sm:text-4xl font-bold text-white" style={{ fontFamily: "'Cormorant Garamond', serif" }}>
-              Fresh Transformations from the Chair
-            </h2>
-            <p className="text-[#78716c] text-sm mt-2 max-w-md mx-auto">
-              Real results hand-picked and verified by our salon directors at Ratan Complex.
-            </p>
-          </FadeIn>
-
-          {/* Automatic Dynamic Editorial Grid Formatting */}
-          <div className="max-w-7xl mx-auto px-4">
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 auto-rows-[160px] sm:auto-rows-[190px]">
-              {homePhotos.map((photo, i) => {
-                // Dynamic automatic grid layout based on item index and aspect ratio
-                const isHero = i === 0;
-                const isWide = photo.aspectRatio === "wide";
-                const isTall = photo.aspectRatio === "portrait" && i % 3 === 0;
-
-                const colSpanClass = isHero
-                  ? "col-span-2 row-span-2"
-                  : isWide
-                  ? "sm:col-span-2 row-span-1"
-                  : isTall
-                  ? "row-span-2"
-                  : "row-span-1 sm:row-span-2";
-
-                return (
-                  <motion.div
-                    key={photo.id}
-                    initial={{ opacity: 0, y: 20 }}
-                    whileInView={{ opacity: 1, y: 0 }}
-                    transition={{ delay: (i % 6) * 0.06 }}
-                    viewport={{ once: true }}
-                    className={`group relative rounded-2xl overflow-hidden border border-[#2e2b26] bg-[#141312] ${colSpanClass}`}
-                  >
-                    <Image
-                      src={photo.imageUrl}
-                      alt={photo.caption}
-                      fill
-                      sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
-                      quality={70}
-                      className="object-cover group-hover:scale-105 transition-transform duration-500"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-[#0d0c0b]/90 via-[#0d0c0b]/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-                    <div className="absolute bottom-0 left-0 right-0 p-3 sm:p-4 translate-y-2 opacity-0 group-hover:translate-y-0 group-hover:opacity-100 transition-all duration-300">
-                      <span className="text-xs bg-[#c5a880]/20 text-[#c5a880] px-2 py-0.5 rounded-full border border-[#c5a880]/30 font-semibold uppercase">
-                        {photo.category}
-                      </span>
-                      <p className="text-white text-xs mt-1.5 line-clamp-2 leading-tight font-medium">
-                        {photo.caption}
-                      </p>
-                    </div>
-                  </motion.div>
-                );
-              })}
-            </div>
-
-            <div className="text-center mt-8">
-              <Link
-                href="/gallery"
-                className="inline-flex items-center gap-2 bg-[#1a1816] border border-[#2e2b26] hover:border-[#c5a880] text-[#e0d8cd] hover:text-[#c5a880] px-6 py-3 rounded-xl text-sm font-semibold transition-all"
-              >
-                View Complete Salon Lookbook ({homePhotos.length}+ Styles) <ChevronRight className="w-4 h-4" />
-              </Link>
-            </div>
-          </div>
-        </section>
-
-        <HomeTestimonials />
-
-        {/* LOCATION TEASER */}
-        <section className="py-20 px-4">
-          <div className="max-w-4xl mx-auto glass-card rounded-3xl overflow-hidden">
-            <div className="grid md:grid-cols-2">
-              <div className="p-8 lg:p-12 flex flex-col justify-center">
-                <FadeIn>
-                  <span className="text-[#c5a880] text-xs font-semibold tracking-[0.25em] uppercase mb-4 block">Visit Us</span>
-                  <h2 className="text-3xl font-bold text-white mb-4" style={{ fontFamily: "'Cormorant Garamond', serif" }}>Find Us in Birtamode</h2>
-                  <div className="space-y-3 text-sm text-[#78716c]">
-                    <div className="flex gap-3"><span>📍 Ratan Complex, Bhadrapur Bus Stand, Birtamode, Jhapa, Nepal</span></div>
-                    <div className="flex gap-3"><span>🕐 Mon-Fri: 9 AM - 8 PM · Sat-Sun: 8 AM - 9 PM</span></div>
-                  </div>
-                  <Link href="/contact" className="inline-flex items-center gap-2 mt-6 bg-[#c5a880] text-[#141312] px-5 py-2.5 rounded-lg font-semibold text-sm hover:bg-[#d4b898] transition-colors">
-                    Get Directions <ChevronRight className="w-4 h-4" />
-                  </Link>
-                </FadeIn>
-              </div>
-              <div className="relative h-64 md:h-auto">
-                <Image src="https://images.unsplash.com/photo-1578662996442-48f60103fc96?w=800&auto=format&fit=crop&q=75" alt="Hair styling studio at Uptown Hair Unisex Salon" fill sizes="(max-width: 768px) 100vw, 50vw" quality={72} className="object-cover" />
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* CTA BANNER */}
-        <section className="py-20 px-4">
-          <FadeIn>
-            <div className="max-w-4xl mx-auto text-center">
-              <h2 className="text-4xl sm:text-6xl font-bold text-white mb-6" style={{ fontFamily: "'Cormorant Garamond', serif" }}>
-                Ready for Your <span className="text-gold-gradient">Transformation?</span>
-              </h2>
-              <p className="text-[#78716c] text-lg mb-8 max-w-xl mx-auto">Book in seconds. Walk out confident. Come back in 35 days to keep your Style Streak alive.</p>
-              <Link href="/book" className="inline-flex items-center justify-center gap-3 bg-[#c5a880] hover:bg-[#d4b898] text-[#141312] px-6 sm:px-10 py-5 rounded-xl font-bold text-base sm:text-lg transition-all duration-300 shadow-2xl shadow-[#c5a880]/30 hover:-translate-y-1">
-                <Scissors className="w-6 h-6" /> Book Your Appointment
-              </Link>
-            </div>
-          </FadeIn>
-        </section>
+        <section className="dark-panel bg-[#26201c] py-14 text-center text-[#fffdf9] sm:py-16"><FadeIn className="page-shell"><p className="text-xs font-semibold uppercase tracking-[.18em] text-[#d8b67d]">Whenever you’re ready</p><h2 className="mt-3 font-display text-3xl font-medium sm:text-4xl">Make time for yourself.</h2><p className="mx-auto mt-3 max-w-lg text-sm leading-6 text-[#d2c8bd]">Choose a service and a time that works for you. We’ll take it from there.</p><Link href="/book" className="mt-6 inline-flex min-h-12 items-center gap-2 rounded-md bg-[#822b37] px-6 text-sm font-semibold text-[#fffdf9] transition-colors hover:bg-[#69232e]">Book an appointment <ArrowRight className="h-4 w-4" /></Link><p className="mt-4 text-xs text-[#d2c8bd]">Questions? <Link href="/contact" className="underline underline-offset-4 hover:text-white">Contact the salon</Link></p></FadeIn></section>
       </main>
-      <Footer />
-    </>
+    </PublicPageChrome>
   );
 }

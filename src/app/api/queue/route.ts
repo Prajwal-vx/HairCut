@@ -1,8 +1,9 @@
+import { withDatabaseRoute, withReadDatabaseRoute, readDatabase, writeDatabase } from "@/lib/db";
 import { NextResponse } from "next/server";
-import { readDatabase, writeDatabase } from "@/lib/db";
 import { validateOrigin } from "@/lib/auth";
 import { canManageSalon, getRequestIdentity } from "@/lib/request-auth";
 import { SalonDatabase, WalkInEntry, QueueStatus } from "@/lib/types";
+import { createId } from "@/lib/ids";
 
 const VALID_STATUSES: QueueStatus[] = ["waiting", "in-service", "completed", "skipped", "left"];
 
@@ -28,25 +29,38 @@ function updateQueuePositions(db: SalonDatabase): void {
   });
 }
 
-export async function GET(req: Request) {
+async function getHandler(req: Request) {
   const identity = await getRequestIdentity(req);
   if (!identity) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const db = readDatabase();
-  if (!db.walkInQueue) db.walkInQueue = [];
+  const walkInQueue = db.walkInQueue ?? [];
 
-  updateQueuePositions(db);
+  const waitingEntries = walkInQueue
+    .filter((entry) => entry.status === "waiting")
+    .sort((a, b) => new Date(a.joinedAt).getTime() - new Date(b.joinedAt).getTime());
+  const waitById = new Map(waitingEntries.map((entry, index) => [entry.id, { position: index + 1, estimatedWaitMinutes: calculateEstimatedWait(index + 1) }]));
+  const queue = walkInQueue.map((entry) => {
+    const wait = waitById.get(entry.id);
+    return wait ? { ...entry, ...wait } : entry;
+  });
 
   // Return full queue for staff, or user's entry for clients
   if (canManageQueue(identity)) {
-    return NextResponse.json({ queue: db.walkInQueue });
+    return NextResponse.json({ queue });
   }
 
-  const userEntry = db.walkInQueue.find((entry) => entry.userId === identity.user.id);
+  const userEntry = queue.find((entry) => entry.userId === identity.user.id);
   return NextResponse.json({ queue: userEntry ? [userEntry] : [] });
 }
 
-export async function POST(req: Request) {
+function optionalText(value: unknown, maxLength: number): string | undefined {
+  if (value === undefined || value === null || value === "") return undefined;
+  if (typeof value !== "string" || value.length > maxLength) return undefined;
+  return value.trim() || undefined;
+}
+
+async function postHandler(req: Request) {
   if (!validateOrigin(req)) {
     return NextResponse.json({ error: "Invalid origin." }, { status: 403 });
   }
@@ -54,12 +68,25 @@ export async function POST(req: Request) {
   const identity = await getRequestIdentity(req);
   if (!identity) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
+  if (Number(req.headers.get("content-length") || 0) > 16_384) {
+    return NextResponse.json({ error: "Request is too large." }, { status: 413 });
+  }
+
   let body: Record<string, unknown>;
   try {
     body = await req.json();
   } catch {
     return NextResponse.json({ error: "Invalid JSON body." }, { status: 400 });
   }
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
+    return NextResponse.json({ error: "Invalid request body." }, { status: 400 });
+  }
+
+  const name = optionalText(body.name, 100);
+  const phone = optionalText(body.phone, 40);
+  const serviceId = optionalText(body.serviceId, 64);
+  const stylistId = optionalText(body.stylistId, 64);
+  const notes = optionalText(body.notes, 500);
 
   const db = readDatabase();
   if (!db.walkInQueue) db.walkInQueue = [];
@@ -72,17 +99,17 @@ export async function POST(req: Request) {
 
   const now = new Date().toISOString();
   const queueEntry: WalkInEntry = {
-    id: "queue-" + Date.now(),
-    name: body.name as string || identity.user.fullName,
+    id: createId("queue"),
+    name: name || identity.user.fullName,
     userId: identity.user.id,
-    phone: body.phone as string || identity.user.phone,
-    serviceId: body.serviceId ? (body.serviceId as string) : undefined,
-    stylistId: body.stylistId ? (body.stylistId as string) : undefined,
+    phone: phone || identity.user.phone,
+    serviceId,
+    stylistId,
     position: 0, // Will be calculated
     status: "waiting",
     estimatedWaitMinutes: 0, // Will be calculated
     joinedAt: now,
-    notes: body.notes ? (body.notes as string) : undefined,
+    notes,
   };
 
   db.walkInQueue.push(queueEntry);
@@ -92,7 +119,7 @@ export async function POST(req: Request) {
   return NextResponse.json({ success: true, queueEntry }, { status: 201 });
 }
 
-export async function PATCH(req: Request) {
+async function patchHandler(req: Request) {
   if (!validateOrigin(req)) {
     return NextResponse.json({ error: "Invalid origin." }, { status: 403 });
   }
@@ -115,8 +142,17 @@ export async function PATCH(req: Request) {
   const db = readDatabase();
   if (!db.walkInQueue) db.walkInQueue = [];
 
+  if (typeof body.id !== "string" || !body.id) {
+    return NextResponse.json({ error: "Queue entry ID is required." }, { status: 400 });
+  }
   if (body.status !== undefined && !VALID_STATUSES.includes(body.status as QueueStatus)) {
     return NextResponse.json({ error: "Invalid queue status." }, { status: 400 });
+  }
+  if (body.stylistId !== undefined && (typeof body.stylistId !== "string" || body.stylistId.length > 64)) {
+    return NextResponse.json({ error: "Invalid stylist." }, { status: 400 });
+  }
+  if (body.notes !== undefined && (typeof body.notes !== "string" || body.notes.length > 500)) {
+    return NextResponse.json({ error: "Notes must be 500 characters or fewer." }, { status: 400 });
   }
 
   const idx = db.walkInQueue.findIndex((e: WalkInEntry) => e.id === body.id);
@@ -146,7 +182,7 @@ export async function PATCH(req: Request) {
   return NextResponse.json({ success: true, queueEntry: updated });
 }
 
-export async function DELETE(req: Request) {
+async function deleteHandler(req: Request) {
   if (!validateOrigin(req)) {
     return NextResponse.json({ error: "Invalid origin." }, { status: 403 });
   }
@@ -181,3 +217,11 @@ export async function DELETE(req: Request) {
 
   return NextResponse.json({ success: true });
 }
+
+export const GET = withReadDatabaseRoute(getHandler);
+
+export const POST = withDatabaseRoute(postHandler);
+
+export const PATCH = withDatabaseRoute(patchHandler);
+
+export const DELETE = withDatabaseRoute(deleteHandler);

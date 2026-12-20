@@ -19,6 +19,31 @@ export function isValidRequestOrigin(
   }
 }
 
+/** Constant-time comparison for secrets (hashed first so lengths cannot leak). */
+export function safeEqual(a: string | null | undefined, b: string | null | undefined): boolean {
+  if (typeof a !== "string" || typeof b !== "string") return false;
+  const left = createHash("sha256").update(a).digest();
+  const right = createHash("sha256").update(b).digest();
+  return timingSafeEqual(left, right);
+}
+
+/** Canonicalizes a login identifier so equivalent phone spellings share a rate-limit bucket. */
+export function normalizeLoginIdentifier(identifier: string): string {
+  const clean = identifier.trim().toLowerCase();
+  if (!clean) return "";
+  if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean)) return `email:${clean}`;
+  if (/[a-z@]/i.test(clean)) return `invalid:${createHash("sha256").update(clean).digest("hex")}`;
+  const digits = clean.replace(/[^0-9]/g, "");
+  // Login matches phone numbers by suffix, so country-code variants must share
+  // a bucket. Using the final 10 digits folds +977/0-prefixed spellings together.
+  return digits ? `phone:${digits.slice(-10)}` : `invalid:${createHash("sha256").update(clean).digest("hex")}`;
+}
+
+/** bcrypt only uses the first 72 bytes, so reject longer UTF-8 passwords at registration. */
+export function exceedsBcryptByteLimit(password: string): boolean {
+  return Buffer.byteLength(password, "utf8") > 72;
+}
+
 export function matchesLegacyPassword(password: string, hash: string): boolean {
   if (!/^[a-f\d]{64}$/i.test(hash)) return false;
 
@@ -77,10 +102,13 @@ export function findUserByIdentifier<T extends { email?: string | null; phone?: 
   const cleanId = identifier.trim().toLowerCase();
   if (!cleanId) return undefined;
 
-  return users.find((user) => {
-    const emailMatches = Boolean(user.email && user.email.toLowerCase() === cleanId);
-    const phoneMatches = matchesPhone(cleanId, user.phone);
-    return emailMatches || phoneMatches;
-  });
+  const looksLikeEmail = cleanId.includes("@");
+  const hasLetters = /[a-z]/i.test(cleanId);
+  if (looksLikeEmail) {
+    return users.find((user) => Boolean(user.email && user.email.toLowerCase() === cleanId));
+  }
+  if (hasLetters) return undefined;
+
+  return users.find((user) => matchesPhone(cleanId, user.phone));
 }
 

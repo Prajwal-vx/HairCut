@@ -1,12 +1,12 @@
+import { withDatabaseRoute, readDatabase, writeDatabase } from "@/lib/db";
 import { NextResponse } from "next/server";
-import { readDatabase, writeDatabase } from "@/lib/db";
 import { validateOrigin } from "@/lib/auth";
 import { canManageSalon, getRequestIdentity } from "@/lib/request-auth";
 
 const VALID_CATEGORIES = new Set(["Haircut", "Color", "Salon Event", "Before-After"]);
 const VALID_ASPECT_RATIOS = new Set(["square", "portrait", "landscape", "wide"]);
 
-export async function DELETE(req: Request, context: { params: Promise<{ id: string }> }) {
+async function deleteHandler(req: Request, context: { params: Promise<{ id: string }> }) {
   // Origin validation for CSRF protection
   if (!validateOrigin(req)) {
     return NextResponse.json({ error: "Invalid origin." }, { status: 403 });
@@ -19,12 +19,14 @@ export async function DELETE(req: Request, context: { params: Promise<{ id: stri
   }
 
   const db = readDatabase();
-  db.galleryPhotos = db.galleryPhotos.filter((p) => p.id !== id);
+  const idx = db.galleryPhotos.findIndex((p) => p.id === id);
+  if (idx === -1) return NextResponse.json({ error: "Photo not found." }, { status: 404 });
+  db.galleryPhotos.splice(idx, 1);
   writeDatabase(db);
   return NextResponse.json({ success: true });
 }
 
-export async function PATCH(req: Request, context: { params: Promise<{ id: string }> }) {
+async function patchHandler(req: Request, context: { params: Promise<{ id: string }> }) {
   // Origin validation for CSRF protection
   if (!validateOrigin(req)) {
     return NextResponse.json({ error: "Invalid origin." }, { status: 403 });
@@ -86,3 +88,7 @@ export async function PATCH(req: Request, context: { params: Promise<{ id: strin
   writeDatabase(db);
   return NextResponse.json({ success: true, photo: db.galleryPhotos[idx] });
 }
+
+export const DELETE = withDatabaseRoute(deleteHandler);
+
+export const PATCH = withDatabaseRoute(patchHandler);

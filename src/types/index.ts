@@ -7,15 +7,6 @@ import type { UserRole, GalleryCategory, AppointmentStatus } from "@/lib/types";
 
 export * from "@/lib/types";
 
-// Standard API Response structure
-export interface ApiResponse<T = unknown> {
-  success: boolean;
-  data?: T;
-  error?: string;
-  code?: string;
-  meta?: Record<string, unknown>;
-}
-
 // Client Dashboard & Stats Models
 export interface ClientStat {
   id: string;
@@ -26,6 +17,16 @@ export interface ClientStat {
   styleStreak: number;
   lastVisitDate: string | null;
   visitCount: number;
+  createdAt: string;
+  activity: ClientActivity[];
+}
+
+export interface ClientActivity {
+  id: string;
+  type: "account" | "appointment" | "loyalty" | "profile";
+  title: string;
+  details: string;
+  occurredAt: string;
 }
 
 export interface DueClient {
@@ -43,6 +44,7 @@ export interface AdminStatsData {
   totalClients: number;
   totalAppointments: number;
   upcomingCount: number;
+  pendingCount: number;
   completedCount: number;
   totalRevenue: number;
   repeatRate: number;
@@ -58,6 +60,8 @@ export interface AuthSessionUser {
   fullName: string;
   email: string;
   phone: string;
+  birthday?: string;
+  gender?: "male" | "female" | "non-binary" | "prefer-not-to-say";
   role: UserRole;
   loyaltyPoints: number;
   styleStreak: number;
@@ -66,30 +70,6 @@ export interface AuthSessionUser {
   referralCode: string;
   preferredChannel: string;
   isAdmin?: boolean;
-}
-
-export interface LoginCredentials {
-  identifier: string;
-  password: string;
-}
-
-export interface RegisterPayload {
-  fullName: string;
-  phone: string;
-  email: string;
-  password: string;
-  gender?: "male" | "female" | "non-binary" | "prefer-not-to-say";
-  preferredChannel?: "app" | "sms" | "whatsapp" | "email";
-  referralCodeInput?: string;
-}
-
-export interface ConfirmedAppointment {
-  id: string;
-  serviceName: string;
-  stylistName: string;
-  visitDate: string;
-  timeSlot: string;
-  amountPaid: number;
 }
 
 export interface AppointmentItem {

@@ -1,8 +1,9 @@
+import { withDatabaseRoute, withReadDatabaseRoute, readDatabase, writeDatabase } from "@/lib/db";
 import { NextResponse } from "next/server";
-import { readDatabase, writeDatabase } from "@/lib/db";
 import { validateOrigin } from "@/lib/auth";
 import { getRequestIdentity } from "@/lib/request-auth";
 import { BarberBrief, HairPassport } from "@/lib/types";
+import { createId } from "@/lib/ids";
 
 function isAllowedReferenceImage(value: unknown): value is string {
   if (typeof value !== "string" || value.length > 2048) return false;
@@ -45,7 +46,7 @@ function generateBarberBriefFromPassport(passport: HairPassport): Omit<BarberBri
   return brief;
 }
 
-export async function GET(req: Request) {
+async function getHandler(req: Request) {
   const identity = await getRequestIdentity(req);
   if (!identity) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
@@ -54,32 +55,26 @@ export async function GET(req: Request) {
 
   const brief = db.barberBriefs.find((b) => b.userId === identity.user.id);
   if (!brief) {
-    // Try to generate from Hair Passport
     const passport = db.hairPassports?.find((p) => p.userId === identity.user.id);
     if (!passport) {
       return NextResponse.json({ error: "No Hair Passport found. Please create one first." }, { status: 404 });
     }
 
     const generated = generateBarberBriefFromPassport(passport);
-    const now = new Date().toISOString();
-
-    const newBrief: BarberBrief = {
-      id: "brief-" + Date.now(),
-      userId: identity.user.id,
-      ...generated,
-      createdAt: now,
-    };
-
-    db.barberBriefs.push(newBrief);
-    writeDatabase(db);
-
-    return NextResponse.json({ barberBrief: newBrief });
+    return NextResponse.json({
+      barberBrief: {
+        id: "computed",
+        userId: identity.user.id,
+        ...generated,
+        createdAt: new Date().toISOString(),
+      },
+    });
   }
 
   return NextResponse.json({ barberBrief: brief });
 }
 
-export async function POST(req: Request) {
+async function postHandler(req: Request) {
   if (!validateOrigin(req)) {
     return NextResponse.json({ error: "Invalid origin." }, { status: 403 });
   }
@@ -90,11 +85,17 @@ export async function POST(req: Request) {
   const db = readDatabase();
   if (!db.barberBriefs) db.barberBriefs = [];
 
+  if (Number(req.headers.get("content-length") || 0) > 16_384) {
+    return NextResponse.json({ error: "Request is too large." }, { status: 413 });
+  }
   let body: Record<string, unknown>;
   try {
     body = await req.json();
   } catch {
     return NextResponse.json({ error: "Invalid JSON body." }, { status: 400 });
+  }
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
+    return NextResponse.json({ error: "Invalid request body." }, { status: 400 });
   }
 
   const now = new Date().toISOString();
@@ -102,7 +103,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Reference images must use a supported HTTPS image URL." }, { status: 400 });
   }
   const brief: BarberBrief = {
-    id: "brief-" + Date.now(),
+    id: createId("brief"),
     userId: identity.user.id,
     appointmentId: body.appointmentId ? (body.appointmentId as string) : undefined,
     requestedStyle: (body.requestedStyle as string) || "",
@@ -123,7 +124,7 @@ export async function POST(req: Request) {
   return NextResponse.json({ success: true, barberBrief: brief }, { status: 201 });
 }
 
-export async function PATCH(req: Request) {
+async function patchHandler(req: Request) {
   if (!validateOrigin(req)) {
     return NextResponse.json({ error: "Invalid origin." }, { status: 403 });
   }
@@ -131,11 +132,17 @@ export async function PATCH(req: Request) {
   const identity = await getRequestIdentity(req);
   if (!identity) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
+  if (Number(req.headers.get("content-length") || 0) > 16_384) {
+    return NextResponse.json({ error: "Request is too large." }, { status: 413 });
+  }
   let body: Record<string, unknown>;
   try {
     body = await req.json();
   } catch {
     return NextResponse.json({ error: "Invalid JSON body." }, { status: 400 });
+  }
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
+    return NextResponse.json({ error: "Invalid request body." }, { status: 400 });
   }
 
   const db = readDatabase();
@@ -168,3 +175,9 @@ export async function PATCH(req: Request) {
 
   return NextResponse.json({ success: true, barberBrief: updated });
 }
+
+export const GET = withReadDatabaseRoute(getHandler);
+
+export const POST = withDatabaseRoute(postHandler);
+
+export const PATCH = withDatabaseRoute(patchHandler);
