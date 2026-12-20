@@ -44,9 +44,13 @@ function DashboardContent() {
   useEffect(() => {
     if (!user) return;
     let cancelled = false;
+    let refreshing = false;
     // Notifications are owned by the global NotificationProvider; fetching
     // them here as well doubled the polling traffic on every dashboard view.
-    const refresh = () => fetch("/api/appointments", { credentials: "include" })
+    const refresh = () => {
+      if (refreshing || document.visibilityState !== "visible") return;
+      refreshing = true;
+      void fetch("/api/appointments", { credentials: "include", cache: "no-store" })
       .then((response) => {
         if (!response.ok) throw new Error("Appointments could not be loaded.");
         return response.json();
@@ -58,13 +62,23 @@ function DashboardContent() {
       }).catch(() => {
       if (!cancelled) setLoadFailed(true);
     }).finally(() => {
+      refreshing = false;
       if (!cancelled) setDataLoading(false);
-    });
+      });
+    };
     void refresh();
     const timer = window.setInterval(() => {
       if (document.visibilityState === "visible") void refresh();
     }, 15000);
-    return () => { cancelled = true; window.clearInterval(timer); };
+    const onResume = () => { if (document.visibilityState === "visible") void refresh(); };
+    document.addEventListener("visibilitychange", onResume);
+    window.addEventListener("focus", onResume);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", onResume);
+      window.removeEventListener("focus", onResume);
+    };
   }, [user]);
 
   const copyReferral = async () => {

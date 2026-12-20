@@ -9,7 +9,7 @@ Appointment and salon management website for Uptown Hair in Birtamode, Nepal. Bu
 
 Local development uses a JSON database under `data/` and creates a private development JWT secret there. No `.env.local` file is required for the basic local experience. Add optional integrations only when you have their credentials; see [ENV_SETUP.md](ENV_SETUP.md).
 
-Available scripts: `npm run dev`, `npm run build`, `npm run start`, `npm run lint`, `npm run setup:admin`, and `npm run security:test` (runs the Node test suite).
+Available scripts: `npm run dev`, `npm run build`, `npm run start`, `npm run lint`, `npm run typecheck`, `npm run setup:admin`, and `npm run security:test` (runs the Node test suite).
 
 ## Project structure
 

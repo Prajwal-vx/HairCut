@@ -30,7 +30,7 @@ async function getHandler(req: Request) {
     return { ...a, stylistName: stylist?.name, serviceName: service?.name, userName: user?.fullName };
   });
 
-  return NextResponse.json({ appointments: enriched });
+  return NextResponse.json({ appointments: enriched }, { headers: { "Cache-Control": "private, no-store" } });
 }
 
 async function postHandler(req: Request) {

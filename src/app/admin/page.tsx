@@ -70,6 +70,7 @@ function AdminContent() {
   const [loadError, setLoadError] = useState(false);
   const [deleteTargetId, setDeleteTargetId] = useState<string | null>(null);
   const knownPendingIds = useRef<Set<string> | null>(null);
+  const refreshInFlight = useRef({ stats: false, appointments: false });
 
   const isAuthorized = user && (user.role === "ADMIN" || user.role === "OWNER");
   const isOwner = user?.role === "OWNER";
@@ -78,6 +79,8 @@ function AdminContent() {
   const isAdminWhitelisted = user?.isAdmin === true;
 
   const loadStats = useCallback(async () => {
+    if (refreshInFlight.current.stats) return;
+    refreshInFlight.current.stats = true;
     try {
       const res = await fetch("/api/admin/stats", { credentials: "include" });
       if (!res.ok) throw new Error("Stats request failed");
@@ -85,10 +88,14 @@ function AdminContent() {
       setStats(data);
     } catch {
       setLoadError(true);
+    } finally {
+      refreshInFlight.current.stats = false;
     }
   }, []);
 
   const loadAppointments = useCallback(async () => {
+    if (refreshInFlight.current.appointments) return;
+    refreshInFlight.current.appointments = true;
     try {
       const res = await fetch("/api/appointments", { credentials: "include" });
       if (!res.ok) throw new Error("Appointments request failed");
@@ -103,6 +110,8 @@ function AdminContent() {
       setAppointments(nextAppointments);
     } catch {
       setLoadError(true);
+    } finally {
+      refreshInFlight.current.appointments = false;
     }
   }, []);
 
@@ -152,7 +161,14 @@ function AdminContent() {
       }
     };
     const timer = window.setInterval(refresh, 10000);
-    return () => window.clearInterval(timer);
+    const onVisibilityChange = () => { if (document.visibilityState === "visible") refresh(); };
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    window.addEventListener("focus", refresh);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+      window.removeEventListener("focus", refresh);
+    };
   }, [isAuthorized, isAdminWhitelisted, loadAppointments, loadStats]);
 
   const updateAppointment = async (id: string, status: AppointmentStatus) => {

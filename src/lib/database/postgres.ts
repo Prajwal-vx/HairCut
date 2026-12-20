@@ -8,10 +8,14 @@ const globalPool = globalThis as typeof globalThis & { salonPool?: Pool };
 
 function getPool(): Pool {
   if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL is required for hosted database access.");
+  const configuredMax = Number.parseInt(process.env.DATABASE_POOL_MAX || "5", 10);
+  const max = Number.isFinite(configuredMax) ? Math.min(20, Math.max(1, configuredMax)) : 5;
   globalPool.salonPool ??= new Pool({
     connectionString: process.env.DATABASE_URL,
     ssl: databaseSslConfig(),
-    max: 2,
+    // Allow a few concurrent reads per warm serverless instance while keeping
+    // connection counts bounded. Hosts with strict DB limits can tune this.
+    max,
     idleTimeoutMillis: 10_000,
     connectionTimeoutMillis: 5_000,
   });

@@ -136,7 +136,7 @@ async function getHandler(req: Request) {
         activity,
       };
     }),
-  });
+  }, { headers: { "Cache-Control": "private, no-store" } });
 }
 
 export const GET = withReadDatabaseRoute(getHandler);
